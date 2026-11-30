@@ -580,15 +580,31 @@
           ? parsed.products
           : [];
 
+      // Deduplicar rawList por nombre normalizado para evitar duplicados en la tienda
+      const uniqueRawMap = new Map();
+      rawList.forEach(p => {
+        const cleanName = String(p.name || "").trim().toLowerCase();
+        if (cleanName && !uniqueRawMap.has(cleanName)) {
+          uniqueRawMap.set(cleanName, p);
+        }
+      });
+      const deduplicatedRawList = Array.from(uniqueRawMap.values());
+
       const inventory = base.inventory.map(seed => {
-        const found = rawList.find(p => String(p.id) === String(seed.id) || String(p.name || "").trim().toLowerCase() === seed.name.toLowerCase());
+        const found = deduplicatedRawList.find(p => String(p.id) === String(seed.id) || String(p.name || "").trim().toLowerCase() === seed.name.toLowerCase());
         const lookupKey = seed.name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-        return enrichProduct({ ...seed, ...(found || {}), name: found?.name || seed.name }, CATALOG_META[lookupKey] || CATALOG_META[seed.name.toLowerCase()] || {});
+        const meta = CATALOG_META[lookupKey] || CATALOG_META[seed.name.toLowerCase()] || {};
+        const merged = { ...seed, ...(found || {}), name: seed.name, image: meta.image || found?.image || FALLBACK_IMAGE };
+        return enrichProduct(merged, meta);
       });
 
-      const extras = rawList
-        .filter(p => !base.inventory.some(s => String(s.id) === String(p.id) || s.name.toLowerCase() === String(p.name || "").trim().toLowerCase()))
-        .map(p => enrichProduct(p));
+      const extras = deduplicatedRawList
+        .filter(p => !base.inventory.some(s => s.name.toLowerCase() === String(p.name || "").trim().toLowerCase()))
+        .map(p => {
+          const lookupKey = String(p.name || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+          const meta = CATALOG_META[lookupKey] || {};
+          return enrichProduct({ ...p, image: meta.image || p.image || FALLBACK_IMAGE }, meta);
+        });
 
       return {
         openingCash: Number(parsed.openingCash || 146.45),
