@@ -759,17 +759,27 @@
           ? raw.inventory
           : [];
 
+      // Deduplicar sourceList por nombre normalizado
+      const uniqueSourceMap = new Map();
+      sourceList.forEach(p => {
+        const cleanName = String(p.name || "").trim().toLowerCase();
+        if (cleanName && !uniqueSourceMap.has(cleanName)) {
+          uniqueSourceMap.set(cleanName, p);
+        }
+      });
+      const deduplicatedSourceList = Array.from(uniqueSourceMap.values());
+
       const prods = base.products.map(seed => {
-        const found = sourceList.find(p => String(p.id) === String(seed.id) || String(p.name || "").trim().toLowerCase() === seed.name.toLowerCase());
+        const found = deduplicatedSourceList.find(p => String(p.id) === String(seed.id) || String(p.name || "").trim().toLowerCase() === seed.name.toLowerCase());
         const lookupKey = seed.name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
         const meta = CATALOG_META[lookupKey] || CATALOG_META[seed.name.toLowerCase()] || {};
-        const item = { ...seed, ...(found || {}), name: found?.name || seed.name };
+        const item = { ...seed, ...(found || {}), name: seed.name }; // Preservar nombre oficial del seed
         const promoPrice = Number(item.promoPrice ?? item.salePrice ?? meta.promoPrice ?? 1.00);
         const promoQty = Math.max(1, Number(item.promoQty ?? meta.promoQty ?? 1));
         const unitPrice = Number(item.unitPrice ?? meta.unitPrice ?? (promoPrice / promoQty) ?? 0.25);
         return {
           id: item.id || seed.id,
-          name: item.name,
+          name: seed.name,
           category: item.category || meta.category || "Verduras",
           unitPrice: Number(unitPrice.toFixed(2)),
           promoQty,
@@ -777,28 +787,30 @@
           salePrice: Number(promoPrice.toFixed(2)),
           promoLabel: item.promoLabel || meta.promoLabel || `${promoQty} x ${fmt(promoPrice)}`,
           badge: item.badge ?? meta.badge ?? "",
-          image: item.image || meta.image || FALLBACK_IMAGE,
+          image: meta.image || meta.image || FALLBACK_IMAGE,
           outOfStock: Boolean(item.outOfStock)
         };
       });
 
-      const extraProds = sourceList
-        .filter(p => !base.products.some(s => String(s.id) === String(p.id) || s.name.toLowerCase() === String(p.name || "").trim().toLowerCase()))
+      const extraProds = deduplicatedSourceList
+        .filter(p => !base.products.some(s => s.name.toLowerCase() === String(p.name || "").trim().toLowerCase()))
         .map((item, idx) => {
           const promoPrice = Number(item.promoPrice ?? item.salePrice ?? 1.00);
           const promoQty = Math.max(1, Number(item.promoQty ?? 1));
           const unitPrice = Number(item.unitPrice ?? (promoPrice / promoQty) ?? 0.25);
+          const lookupKey = String(item.name || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+          const meta = CATALOG_META[lookupKey] || {};
           return {
             id: item.id || (900 + idx),
             name: String(item.name || "Producto").trim(),
-            category: item.category || "Verduras",
+            category: item.category || meta.category || "Verduras",
             unitPrice: Number(unitPrice.toFixed(2)),
             promoQty,
             promoPrice: Number(promoPrice.toFixed(2)),
             salePrice: Number(promoPrice.toFixed(2)),
-            promoLabel: item.promoLabel || `${promoQty} x ${fmt(promoPrice)}`,
-            badge: item.badge || "",
-            image: item.image || FALLBACK_IMAGE,
+            promoLabel: item.promoLabel || meta.promoLabel || `${promoQty} x ${fmt(promoPrice)}`,
+            badge: item.badge || meta.badge || "",
+            image: item.image || meta.image || FALLBACK_IMAGE,
             outOfStock: Boolean(item.outOfStock)
           };
         });
