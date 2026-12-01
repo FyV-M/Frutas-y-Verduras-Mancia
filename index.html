@@ -527,11 +527,12 @@
     };
 
     function makeInitialDB() {
+      // La libreta histórica y los pagos semanales los carga dashboard.html (una sola vez).
       return {
-        openingCash: 146.45,
-        inventory: Object.entries(CATALOG_META).map(([name, meta], idx) => ({
+        openingCash: 0,
+        products: Object.entries(CATALOG_META).map(([name, meta], idx) => ({
           id: 101 + idx,
-          name: name.replace(/\b\p{L}/gu, c => c.toLocaleUpperCase("es")),
+          name: name.replace(/(^|\s)(\p{L})/gu, (m, sp, c) => sp + c.toLocaleUpperCase("es")),
           category: meta.category,
           unitPrice: meta.unitPrice,
           promoQty: meta.promoQty,
@@ -542,10 +543,7 @@
           image: meta.image,
           outOfStock: false
         })),
-        weeklyPayments: [
-          { id: 501, concept: "Alquiler / Cuota de puesto semanal", amount: 25.00, payDay: "Domingo", method: "Efectivo", paid: true, paidDate: "2026-11-21" },
-          { id: 502, concept: "Transporte / Flete semanal", amount: 15.00, payDay: "Miércoles", method: "Efectivo", paid: false, paidDate: "" }
-        ],
+        weeklyPayments: [],
         sales: [],
         expenses: [],
         orders: []
@@ -574,10 +572,11 @@
     function normalizeDB(parsed) {
       const base = makeInitialDB();
       if (!parsed || typeof parsed !== "object") return base;
-      const rawList = Array.isArray(parsed.inventory)
-        ? parsed.inventory
-        : Array.isArray(parsed.products)
-          ? parsed.products
+      const { inventory: legacyInventory, ...rest } = parsed;
+      const rawList = Array.isArray(parsed.products)
+        ? parsed.products
+        : Array.isArray(legacyInventory)
+          ? legacyInventory
           : [];
 
       // Deduplicar rawList por nombre normalizado para evitar duplicados en la tienda
@@ -590,7 +589,7 @@
       });
       const deduplicatedRawList = Array.from(uniqueRawMap.values());
 
-      const inventory = base.inventory.map(seed => {
+      const products = base.products.map(seed => {
         const found = deduplicatedRawList.find(p => String(p.id) === String(seed.id) || String(p.name || "").trim().toLowerCase() === seed.name.toLowerCase());
         const lookupKey = seed.name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
         const meta = CATALOG_META[lookupKey] || CATALOG_META[seed.name.toLowerCase()] || {};
@@ -599,16 +598,21 @@
       });
 
       const extras = deduplicatedRawList
-        .filter(p => !base.inventory.some(s => s.name.toLowerCase() === String(p.name || "").trim().toLowerCase()))
+        .filter(p => !base.products.some(s => s.name.toLowerCase() === String(p.name || "").trim().toLowerCase()))
         .map(p => {
           const lookupKey = String(p.name || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
           const meta = CATALOG_META[lookupKey] || {};
           return enrichProduct({ ...p, image: meta.image || p.image || FALLBACK_IMAGE }, meta);
         });
 
+      const hasOpening = parsed.openingCash !== null && parsed.openingCash !== undefined && parsed.openingCash !== "" && Number.isFinite(Number(parsed.openingCash));
+
+      // "...rest" conserva campos que no usa la tienda (p. ej. ledgerVersion del panel)
+      // para que al guardar no se pierdan en la nube.
       return {
-        openingCash: Number(parsed.openingCash || 146.45),
-        inventory: [...inventory, ...extras],
+        ...rest,
+        openingCash: hasOpening ? Number(parsed.openingCash) : base.openingCash,
+        products: [...products, ...extras],
         weeklyPayments: Array.isArray(parsed.weeklyPayments) ? parsed.weeklyPayments : base.weeklyPayments,
         sales: Array.isArray(parsed.sales) ? parsed.sales : [],
         expenses: Array.isArray(parsed.expenses) ? parsed.expenses : [],
@@ -632,8 +636,12 @@
       } catch (e) {}
     }
 
+    // true solo si la última lectura de la nube terminó sin error; así nunca se
+    // sube una copia local desactualizada encima de los datos del panel.
+    let lastCloudReadOk = false;
+
     async function syncStoreDBToCloud(db) {
-      if (!supabaseClient) return { ok: false };
+      if (!supabaseClient || !lastCloudReadOk) return { ok: false };
       try {
         const { error } = await supabaseClient
           .from("store_control")
@@ -649,6 +657,7 @@
     }
 
     async function fetchCloudStoreDB() {
+      lastCloudReadOk = false;
       if (!supabaseClient) return loadStoreDB();
       try {
         const { data, error } = await supabaseClient
@@ -656,6 +665,8 @@
           .select("data")
           .eq("id", CLOUD_ROW_ID)
           .maybeSingle();
+
+        if (!error) lastCloudReadOk = true;
 
         if (!error && data?.data) {
           const normalized = normalizeDB(data.data);
@@ -737,7 +748,10 @@
         return;
       }
       document.getElementById("localPosDrawer").classList.toggle("hidden", !open);
-      if (open) renderLocalPos();
+      if (open) {
+        renderLocalPos();
+        fetchCloudStoreDB().then(() => renderLocalPos());
+      }
     }
 
     function getEmoji(name = "") {
@@ -769,7 +783,7 @@
       document.getElementById("localPosTodayCash").textContent = money(sum(sales.filter(s => s.method === "Efectivo")));
       document.getElementById("localPosTodayTransfer").textContent = money(sum(sales.filter(s => s.method === "Transferencia")));
 
-      document.getElementById("localOneClickGrid").innerHTML = db.inventory.map(item => {
+      document.getElementById("localOneClickGrid").innerHTML = db.products.map(item => {
         const safeName = escapeHTML(item.name);
         const price = Number(item.unitPrice || 0);
         const promo = Number(item.promoPrice || item.salePrice || 0);
@@ -955,7 +969,7 @@
       document.getElementById("clearSearchBtn").classList.toggle("hidden", !search);
 
       const db = loadStoreDB();
-      const filtered = db.inventory.filter(p =>
+      const filtered = db.products.filter(p =>
         (currentCategory === "todos" || (p.category || "").toLowerCase() === currentCategory.toLowerCase()) &&
         p.name.toLocaleLowerCase("es").includes(search)
       );
