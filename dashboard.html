@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#065f46" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
   <title>Control Total | Frutas y Verduras Mancía</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -197,7 +199,7 @@
               onclick="editOpeningCash()"
               class="text-xs font-extrabold text-emerald-800 hover:underline cursor-pointer"
             >
-              Base ($0.00)
+              Base ($147.45)
             </button>
           </div>
         </div>
@@ -207,7 +209,7 @@
       <section class="bg-white rounded-3xl border border-slate-200 shadow-xs p-4 sm:p-5">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
           <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Flujo por método de pago (neto acumulado)</h2>
-          <span id="baseCashHeaderLabel" class="text-[11px] text-slate-500 font-semibold">Base inicial: $0.00</span>
+          <span id="baseCashHeaderLabel" class="text-[11px] text-slate-500 font-semibold">Base inicial: $147.45</span>
         </div>
         <div id="methodBreakdown" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
       </section>
@@ -503,7 +505,6 @@
                 <option value="Mercadería">Mercadería</option>
                 <option value="Transporte">Transporte</option>
                 <option value="Operativo">Operativo</option>
-                <option value="Papelería / Insumos">Papelería / Insumos</option>
               </select>
             </div>
             <div>
@@ -685,10 +686,7 @@
       .replace(/</g, "\\x3c")
       .replace(/>/g, "\\x3e") + "'";
 
-    const fmt = v => {
-      const n = Math.round(Number(v || 0) * 100) / 100;
-      return `${n < 0 ? "-" : ""}$${Math.abs(n).toFixed(2)}`;
-    };
+    const fmt = v => `$${Number(v || 0).toFixed(2)}`;
 
     function todayISO() {
       try {
@@ -724,476 +722,66 @@
       "zanahoria": { unitPrice: 0.35, promoQty: 3, promoPrice: 1.00, promoLabel: "3 x $1.00", category: "Verduras", badge: "", image: "img_fyvm/Zanahoria.jpg" }
     };
 
-    // Versión del libro histórico (libreta del 18 al 30 de noviembre de 2026).
-    // Si la base guardada no trae esta versión, se carga la libreta una sola vez.
-    const LEDGER_VERSION = "libreta-2026-11-18_30-v1";
-    const LEDGER_FROM = "2026-11-18";
-    const LEDGER_TO = "2026-11-30";
-    const LEGACY_WEEKLY_IDS = [501, 502];
+    // Historial de cierres importado una sola vez; IDs estables evitan duplicados entre cargas.
+    const HISTORICAL_SALES = [{"id":"hist-sale-001","date":"2026-11-18","time":"","product":"Cebolla Blanca","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-002","date":"2026-11-18","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-003","date":"2026-11-18","time":"","product":"Chile Verde","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-004","date":"2026-11-18","time":"","product":"Zanahoria","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-005","date":"2026-11-18","time":"","product":"Cebolla Morada","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-006","date":"2026-11-18","time":"","product":"Cebolla Morada","category":"Verduras","method":"Efectivo","amount":3.0,"notes":""},{"id":"hist-sale-007","date":"2026-11-18","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":2.0,"notes":""},{"id":"hist-sale-008","date":"2026-11-18","time":"","product":"Zanahoria","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-009","date":"2026-11-18","time":"","product":"Guisquil","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-010","date":"2026-11-18","time":"","product":"Jalapeños","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-011","date":"2026-11-18","time":"","product":"Cebolla Blanca","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-012","date":"2026-11-18","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-013","date":"2026-11-18","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-014","date":"2026-11-18","time":"","product":"Chile Verde","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-015","date":"2026-11-18","time":"","product":"Cebolla Blanca","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-016","date":"2026-11-18","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":2.0,"notes":""},{"id":"hist-sale-017","date":"2026-11-18","time":"","product":"Guisquil","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-018","date":"2026-11-18","time":"","product":"Cebolla Morada","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-019","date":"2026-11-18","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-020","date":"2026-11-18","time":"","product":"Jalapeños","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-021","date":"2026-11-19","time":"","product":"Rábanos","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-022","date":"2026-11-19","time":"","product":"Pepino","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-023","date":"2026-11-19","time":"","product":"Guisquil","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-024","date":"2026-11-19","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-025","date":"2026-11-19","time":"","product":"Cebolla Morada","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-026","date":"2026-11-19","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-027","date":"2026-11-19","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-028","date":"2026-11-19","time":"","product":"Zanahoria","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-029","date":"2026-11-19","time":"","product":"Cebolla Blanca","category":"Verduras","method":"Efectivo","amount":2.0,"notes":""},{"id":"hist-sale-030","date":"2026-11-19","time":"","product":"Zanahoria","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-031","date":"2026-11-19","time":"","product":"Cebolla Blanca","category":"Verduras","method":"Efectivo","amount":2.0,"notes":""},{"id":"hist-sale-032","date":"2026-11-20","time":"","product":"Cebolla Morada","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-033","date":"2026-11-20","time":"","product":"Cebolla Blanca","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-034","date":"2026-11-20","time":"","product":"Jalapeños","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-035","date":"2026-11-20","time":"","product":"Chile Verde","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-036","date":"2026-11-20","time":"","product":"Rábanos","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-037","date":"2026-11-20","time":"","product":"Aguacates","category":"Frutas","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-038","date":"2026-11-20","time":"","product":"Pepino","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-039","date":"2026-11-20","time":"","product":"Guisquil","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-040","date":"2026-11-20","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-041","date":"2026-11-20","time":"","product":"Cebolla Morada","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-042","date":"2026-11-20","time":"","product":"Aguacates","category":"Frutas","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-043","date":"2026-11-20","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-044","date":"2026-11-20","time":"","product":"Rábanos","category":"Verduras","method":"Efectivo","amount":0.5,"notes":""},{"id":"hist-sale-045","date":"2026-11-20","time":"","product":"Chile Verde","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-046","date":"2026-11-20","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":2.0,"notes":""},{"id":"hist-sale-047","date":"2026-11-20","time":"","product":"Rábanos","category":"Verduras","method":"Efectivo","amount":0.5,"notes":""},{"id":"hist-sale-048","date":"2026-11-20","time":"","product":"Cebolla","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-049","date":"2026-11-20","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-050","date":"2026-11-20","time":"","product":"Aguacates","category":"Frutas","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-051","date":"2026-11-20","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-052","date":"2026-11-20","time":"","product":"Rábanos","category":"Verduras","method":"Efectivo","amount":0.5,"notes":""},{"id":"hist-sale-053","date":"2026-11-20","time":"","product":"Chile Verde","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-054","date":"2026-11-20","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":2.0,"notes":""},{"id":"hist-sale-055","date":"2026-11-20","time":"","product":"Rábanos","category":"Verduras","method":"Efectivo","amount":0.5,"notes":""},{"id":"hist-sale-056","date":"2026-11-20","time":"","product":"Pepino","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-057","date":"2026-11-20","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-058","date":"2026-11-20","time":"","product":"Aguacates","category":"Frutas","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-059","date":"2026-11-20","time":"","product":"Cebolla Blanca","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-060","date":"2026-11-20","time":"","product":"Guisquil","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-061","date":"2026-11-20","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":2.0,"notes":""},{"id":"hist-sale-062","date":"2026-11-20","time":"","product":"Chile Verde","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-063","date":"2026-11-20","time":"","product":"Aguacates","category":"Frutas","method":"Efectivo","amount":2.0,"notes":""},{"id":"hist-sale-064","date":"2026-11-20","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-065","date":"2026-11-20","time":"","product":"Guisquil","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-066","date":"2026-11-20","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-067","date":"2026-11-20","time":"","product":"Chile Verde","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-068","date":"2026-11-20","time":"","product":"Guisquil","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-069","date":"2026-11-20","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-070","date":"2026-11-20","time":"","product":"Chile Verde","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-071","date":"2026-11-20","time":"","product":"Cebolla Morada","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-072","date":"2026-11-20","time":"","product":"Cebolla Blanca","category":"Verduras","method":"Efectivo","amount":2.0,"notes":""},{"id":"hist-sale-073","date":"2026-11-20","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-074","date":"2026-11-20","time":"","product":"Guisquil","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-075","date":"2026-11-20","time":"","product":"Rábanos","category":"Verduras","method":"Efectivo","amount":0.5,"notes":""},{"id":"hist-sale-076","date":"2026-11-20","time":"","product":"Aguacates","category":"Frutas","method":"Efectivo","amount":2.0,"notes":""},{"id":"hist-sale-077","date":"2026-11-20","time":"","product":"Chile Verde","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-078","date":"2026-11-20","time":"","product":"Cebolla Blanca","category":"Verduras","method":"Efectivo","amount":2.0,"notes":""},{"id":"hist-sale-079","date":"2026-11-20","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-080","date":"2026-11-20","time":"","product":"Rábanos","category":"Verduras","method":"Efectivo","amount":0.5,"notes":""},{"id":"hist-sale-081","date":"2026-11-21","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-082","date":"2026-11-21","time":"","product":"Guisquil","category":"Verduras","method":"Efectivo","amount":5.0,"notes":""},{"id":"hist-sale-083","date":"2026-11-21","time":"","product":"Pepino","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-084","date":"2026-11-21","time":"","product":"Guisquil","category":"Verduras","method":"Efectivo","amount":2.0,"notes":""},{"id":"hist-sale-085","date":"2026-11-21","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":2.0,"notes":""},{"id":"hist-sale-086","date":"2026-11-21","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-087","date":"2026-11-21","time":"","product":"Cebolla Blanca","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-088","date":"2026-11-21","time":"","product":"Chile Verde","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-089","date":"2026-11-21","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-090","date":"2026-11-21","time":"","product":"Cebolla Blanca","category":"Verduras","method":"Efectivo","amount":2.0,"notes":""},{"id":"hist-sale-091","date":"2026-11-21","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":2.0,"notes":""},{"id":"hist-sale-092","date":"2026-11-21","time":"","product":"Cebolla Morada","category":"Verduras","method":"Efectivo","amount":2.0,"notes":""},{"id":"hist-sale-093","date":"2026-11-21","time":"","product":"Rábanos","category":"Verduras","method":"Efectivo","amount":2.0,"notes":""},{"id":"hist-sale-094","date":"2026-11-21","time":"","product":"Aguacates","category":"Frutas","method":"Efectivo","amount":2.0,"notes":""},{"id":"hist-sale-095","date":"2026-11-21","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":2.0,"notes":""},{"id":"hist-sale-096","date":"2026-11-21","time":"","product":"Pepino","category":"Verduras","method":"Efectivo","amount":2.0,"notes":""},{"id":"hist-sale-097","date":"2026-11-21","time":"","product":"Guisquil","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-098","date":"2026-11-21","time":"","product":"Limones","category":"Frutas","method":"Efectivo","amount":0.75,"notes":""},{"id":"hist-sale-099","date":"2026-11-21","time":"","product":"Rábanos","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-100","date":"2026-11-21","time":"","product":"Aguacates","category":"Frutas","method":"Efectivo","amount":2.0,"notes":""},{"id":"hist-sale-101","date":"2026-11-21","time":"","product":"Chile Verde","category":"Verduras","method":"Efectivo","amount":2.0,"notes":""},{"id":"hist-sale-102","date":"2026-11-21","time":"","product":"Pepino","category":"Verduras","method":"Efectivo","amount":2.0,"notes":""},{"id":"hist-sale-103","date":"2026-11-21","time":"","product":"Guisquil","category":"Verduras","method":"Efectivo","amount":2.0,"notes":""},{"id":"hist-sale-104","date":"2026-11-21","time":"","product":"Cebolla Morada","category":"Verduras","method":"Efectivo","amount":2.0,"notes":""},{"id":"hist-sale-105","date":"2026-11-21","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":2.0,"notes":""},{"id":"hist-sale-106","date":"2026-11-21","time":"","product":"Cebolla Blanca","category":"Verduras","method":"Efectivo","amount":2.0,"notes":""},{"id":"hist-sale-107","date":"2026-11-21","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-108","date":"2026-11-21","time":"","product":"Guisquil","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-109","date":"2026-11-21","time":"","product":"Rábanos","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-110","date":"2026-11-21","time":"","product":"Cebolla Morada","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-111","date":"2026-11-21","time":"","product":"Chile Verde","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-112","date":"2026-11-21","time":"","product":"Pepino","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-113","date":"2026-11-21","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-114","date":"2026-11-21","time":"","product":"Cebolla Morada","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-115","date":"2026-11-21","time":"","product":"Jalapeños","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-116","date":"2026-11-21","time":"","product":"Chile Verde","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-117","date":"2026-11-21","time":"","product":"Rábanos","category":"Verduras","method":"Efectivo","amount":0.5,"notes":""},{"id":"hist-sale-118","date":"2026-11-21","time":"","product":"Aguacates","category":"Frutas","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-119","date":"2026-11-21","time":"","product":"Guisquil","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-120","date":"2026-11-21","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-121","date":"2026-11-21","time":"","product":"Chile Verde","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-122","date":"2026-11-21","time":"","product":"Aguacates","category":"Frutas","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-123","date":"2026-11-21","time":"","product":"Cebolla Blanca","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-124","date":"2026-11-21","time":"","product":"Pepino","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-125","date":"2026-11-21","time":"","product":"Guisquil","category":"Verduras","method":"Efectivo","amount":2.0,"notes":""},{"id":"hist-sale-126","date":"2026-11-21","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":2.0,"notes":""},{"id":"hist-sale-127","date":"2026-11-21","time":"","product":"Cebolla Morada","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-128","date":"2026-11-21","time":"","product":"Rábanos","category":"Verduras","method":"Efectivo","amount":0.5,"notes":""},{"id":"hist-sale-129","date":"2026-11-21","time":"","product":"Cebolla Blanca","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-130","date":"2026-11-21","time":"","product":"Chile Verde","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-131","date":"2026-11-21","time":"","product":"Guisquil","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-132","date":"2026-11-21","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-133","date":"2026-11-21","time":"","product":"Jalapeños","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-134","date":"2026-11-21","time":"","product":"Chile Verde","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-135","date":"2026-11-21","time":"","product":"Cebolla Blanca","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-136","date":"2026-11-22","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-137","date":"2026-11-22","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-138","date":"2026-11-22","time":"","product":"Limones","category":"Frutas","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-139","date":"2026-11-22","time":"","product":"Limones","category":"Frutas","method":"Efectivo","amount":0.5,"notes":""},{"id":"hist-sale-140","date":"2026-11-22","time":"","product":"Chile Verde","category":"Verduras","method":"Efectivo","amount":0.5,"notes":""},{"id":"hist-sale-141","date":"2026-11-22","time":"","product":"Pepino","category":"Verduras","method":"Efectivo","amount":0.5,"notes":""},{"id":"hist-sale-142","date":"2026-11-22","time":"","product":"Guisquil","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-143","date":"2026-11-22","time":"","product":"Chile Verde","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-144","date":"2026-11-22","time":"","product":"Pepino","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-145","date":"2026-11-22","time":"","product":"Caja de Tomate","category":"Verduras","method":"Efectivo","amount":20.0,"notes":""},{"id":"hist-sale-146","date":"2026-11-22","time":"","product":"Cebolla","category":"Verduras","method":"Efectivo","amount":11.0,"notes":""},{"id":"hist-sale-147","date":"2026-11-22","time":"","product":"Rábanos","category":"Verduras","method":"Efectivo","amount":0.5,"notes":""},{"id":"hist-sale-148","date":"2026-11-22","time":"","product":"Guisquil","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-149","date":"2026-11-22","time":"","product":"Cebolla","category":"Verduras","method":"Efectivo","amount":2.0,"notes":""},{"id":"hist-sale-150","date":"2026-11-22","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-151","date":"2026-11-23","time":"","product":"Cebolla","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-152","date":"2026-11-23","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-153","date":"2026-11-23","time":"","product":"Pepino","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-154","date":"2026-11-23","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-155","date":"2026-11-23","time":"","product":"Aguacates","category":"Frutas","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-156","date":"2026-11-23","time":"","product":"Plátanos","category":"Frutas","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-157","date":"2026-11-23","time":"","product":"Plátanos","category":"Frutas","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-158","date":"2026-11-23","time":"","product":"Ajos","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-159","date":"2026-11-23","time":"","product":"Aguacates","category":"Frutas","method":"Efectivo","amount":0.5,"notes":""},{"id":"hist-sale-160","date":"2026-11-23","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-161","date":"2026-11-23","time":"","product":"Pepino","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-162","date":"2026-11-23","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-163","date":"2026-11-23","time":"","product":"Aguacates","category":"Frutas","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-164","date":"2026-11-23","time":"","product":"Aguacates","category":"Frutas","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-165","date":"2026-11-23","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-166","date":"2026-11-23","time":"","product":"Pepino","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-167","date":"2026-11-23","time":"","product":"Pepino","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-168","date":"2026-11-23","time":"","product":"Limones","category":"Frutas","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-169","date":"2026-11-23","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-170","date":"2026-11-23","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-171","date":"2026-11-23","time":"","product":"Zanahoria","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-172","date":"2026-11-23","time":"","product":"Rábanos","category":"Verduras","method":"Efectivo","amount":2.0,"notes":""},{"id":"hist-sale-173","date":"2026-11-23","time":"","product":"Pepino","category":"Verduras","method":"Efectivo","amount":2.0,"notes":""},{"id":"hist-sale-174","date":"2026-11-23","time":"","product":"Papas","category":"Verduras","method":"Efectivo","amount":6.0,"notes":""},{"id":"hist-sale-175","date":"2026-11-23","time":"","product":"Limones","category":"Frutas","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-176","date":"2026-11-23","time":"","product":"Aguacates","category":"Frutas","method":"Efectivo","amount":4.0,"notes":""},{"id":"hist-sale-177","date":"2026-11-23","time":"","product":"Ajos","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-178","date":"2026-11-23","time":"","product":"Jalapeños","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-179","date":"2026-11-23","time":"","product":"Chile Verde","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-180","date":"2026-11-23","time":"","product":"Plátanos","category":"Frutas","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-181","date":"2026-11-23","time":"","product":"Cebolla Morada","category":"Verduras","method":"Efectivo","amount":2.0,"notes":""},{"id":"hist-sale-182","date":"2026-11-23","time":"","product":"Cebolla Blanca","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-183","date":"2026-11-23","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":2.0,"notes":""},{"id":"hist-sale-184","date":"2026-11-23","time":"","product":"Jalapeños","category":"Verduras","method":"Efectivo","amount":2.0,"notes":""},{"id":"hist-sale-185","date":"2026-11-23","time":"","product":"Cebolla Morada","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-186","date":"2026-11-23","time":"","product":"Rábanos","category":"Verduras","method":"Efectivo","amount":0.5,"notes":""},{"id":"hist-sale-187","date":"2026-11-23","time":"","product":"Aguacates","category":"Frutas","method":"Efectivo","amount":2.0,"notes":""},{"id":"hist-sale-188","date":"2026-11-23","time":"","product":"Chile Verde","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-189","date":"2026-11-23","time":"","product":"Pepino","category":"Verduras","method":"Efectivo","amount":2.0,"notes":""},{"id":"hist-sale-190","date":"2026-11-23","time":"","product":"Guisquil","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-191","date":"2026-11-23","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":2.0,"notes":""},{"id":"hist-sale-192","date":"2026-11-23","time":"","product":"Aguacates","category":"Frutas","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-193","date":"2026-11-23","time":"","product":"Cebolla Morada","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-194","date":"2026-11-23","time":"","product":"Pepino","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-195","date":"2026-11-23","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-196","date":"2026-11-23","time":"","product":"Cebolla Blanca","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-197","date":"2026-11-23","time":"","product":"Cebolla Morada","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-198","date":"2026-11-23","time":"","product":"Chile Verde","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-199","date":"2026-11-23","time":"","product":"Rábanos","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-200","date":"2026-11-23","time":"","product":"Aguacates","category":"Frutas","method":"Efectivo","amount":2.0,"notes":""},{"id":"hist-sale-201","date":"2026-11-23","time":"","product":"Pepino","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-202","date":"2026-11-23","time":"","product":"Guisquil","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-203","date":"2026-11-23","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":2.0,"notes":""},{"id":"hist-sale-204","date":"2026-11-23","time":"","product":"Pepino","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-205","date":"2026-11-23","time":"","product":"Rábanos","category":"Verduras","method":"Efectivo","amount":0.5,"notes":""},{"id":"hist-sale-206","date":"2026-11-23","time":"","product":"Papas","category":"Verduras","method":"Efectivo","amount":3.0,"notes":""},{"id":"hist-sale-207","date":"2026-11-23","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-208","date":"2026-11-23","time":"","product":"Limones","category":"Frutas","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-209","date":"2026-11-23","time":"","product":"Cebolla Morada","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-210","date":"2026-11-23","time":"","product":"Chile Verde","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-211","date":"2026-11-23","time":"","product":"Zanahoria","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-212","date":"2026-11-23","time":"","product":"Aguacates","category":"Frutas","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-213","date":"2026-11-23","time":"","product":"Aguacates","category":"Frutas","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-214","date":"2026-11-23","time":"","product":"Limones","category":"Frutas","method":"Efectivo","amount":0.5,"notes":""},{"id":"hist-sale-215","date":"2026-11-23","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-216","date":"2026-11-23","time":"","product":"Pepino","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-217","date":"2026-11-23","time":"","product":"Plátanos","category":"Frutas","method":"Efectivo","amount":1.35,"notes":""},{"id":"hist-sale-218","date":"2026-11-23","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-219","date":"2026-11-23","time":"","product":"Guisquil","category":"Verduras","method":"Efectivo","amount":2.0,"notes":""},{"id":"hist-sale-220","date":"2026-11-23","time":"","product":"Chile Verde","category":"Verduras","method":"Efectivo","amount":2.0,"notes":""},{"id":"hist-sale-221","date":"2026-11-23","time":"","product":"Pepino","category":"Verduras","method":"Efectivo","amount":4.0,"notes":""},{"id":"hist-sale-222","date":"2026-11-23","time":"","product":"Caja de Tomate","category":"Verduras","method":"Efectivo","amount":35.0,"notes":""},{"id":"hist-sale-223","date":"2026-11-23","time":"","product":"Limones","category":"Frutas","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-224","date":"2026-11-23","time":"","product":"Pepino","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-225","date":"2026-11-23","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-226","date":"2026-11-24","time":"","product":"Limones","category":"Frutas","method":"Efectivo","amount":0.25,"notes":""},{"id":"hist-sale-227","date":"2026-11-24","time":"","product":"Aguacates","category":"Frutas","method":"Efectivo","amount":0.5,"notes":""},{"id":"hist-sale-228","date":"2026-11-24","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":0.5,"notes":""},{"id":"hist-sale-229","date":"2026-11-24","time":"","product":"Aguacates","category":"Frutas","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-230","date":"2026-11-24","time":"","product":"Limones","category":"Frutas","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-231","date":"2026-11-24","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":2.0,"notes":""},{"id":"hist-sale-232","date":"2026-11-24","time":"","product":"Plátanos","category":"Frutas","method":"Efectivo","amount":2.0,"notes":""},{"id":"hist-sale-233","date":"2026-11-24","time":"","product":"Chile Verde","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-234","date":"2026-11-24","time":"","product":"Pepino","category":"Verduras","method":"Efectivo","amount":3.0,"notes":""},{"id":"hist-sale-235","date":"2026-11-24","time":"","product":"Cebolla","category":"Verduras","method":"Efectivo","amount":3.0,"notes":""},{"id":"hist-sale-236","date":"2026-11-24","time":"","product":"Aguacates","category":"Frutas","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-237","date":"2026-11-24","time":"","product":"Pepino","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-238","date":"2026-11-24","time":"","product":"Aguacates","category":"Frutas","method":"Efectivo","amount":0.5,"notes":""},{"id":"hist-sale-239","date":"2026-11-24","time":"","product":"Rábanos","category":"Verduras","method":"Efectivo","amount":0.25,"notes":""},{"id":"hist-sale-240","date":"2026-11-24","time":"","product":"Lechuga","category":"Verduras","method":"Efectivo","amount":1.75,"notes":""},{"id":"hist-sale-241","date":"2026-11-24","time":"","product":"Limones","category":"Frutas","method":"Efectivo","amount":0.5,"notes":""},{"id":"hist-sale-242","date":"2026-11-24","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-243","date":"2026-11-24","time":"","product":"Aguacates","category":"Frutas","method":"Efectivo","amount":0.5,"notes":""},{"id":"hist-sale-244","date":"2026-11-24","time":"","product":"Rábanos","category":"Verduras","method":"Efectivo","amount":0.25,"notes":""},{"id":"hist-sale-245","date":"2026-11-24","time":"","product":"Chile Verde","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-246","date":"2026-11-24","time":"","product":"Plátanos","category":"Frutas","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-247","date":"2026-11-24","time":"","product":"Lechuga","category":"Verduras","method":"Efectivo","amount":1.75,"notes":""},{"id":"hist-sale-248","date":"2026-11-24","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-249","date":"2026-11-24","time":"","product":"Limones","category":"Frutas","method":"Efectivo","amount":2.0,"notes":""},{"id":"hist-sale-250","date":"2026-11-24","time":"","product":"Papas","category":"Verduras","method":"Efectivo","amount":1.5,"notes":""},{"id":"hist-sale-251","date":"2026-11-24","time":"","product":"Pepino","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-252","date":"2026-11-24","time":"","product":"Cebolla Blanca","category":"Verduras","method":"Efectivo","amount":2.0,"notes":""},{"id":"hist-sale-253","date":"2026-11-24","time":"","product":"Plátanos","category":"Frutas","method":"Efectivo","amount":2.0,"notes":""},{"id":"hist-sale-254","date":"2026-11-25","time":"","product":"Aguacates","category":"Frutas","method":"Efectivo","amount":3.0,"notes":""},{"id":"hist-sale-255","date":"2026-11-25","time":"","product":"Guisquil","category":"Verduras","method":"Efectivo","amount":3.0,"notes":""},{"id":"hist-sale-256","date":"2026-11-25","time":"","product":"Elotes","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-257","date":"2026-11-25","time":"","product":"Plátanos","category":"Frutas","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-258","date":"2026-11-25","time":"","product":"Aguacates","category":"Frutas","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-259","date":"2026-11-25","time":"","product":"Plátanos","category":"Frutas","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-260","date":"2026-11-25","time":"","product":"Chile Verde","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-261","date":"2026-11-25","time":"","product":"Lechuga","category":"Verduras","method":"Efectivo","amount":1.5,"notes":""},{"id":"hist-sale-262","date":"2026-11-25","time":"","product":"Aguacates","category":"Frutas","method":"Efectivo","amount":2.0,"notes":""},{"id":"hist-sale-263","date":"2026-11-25","time":"","product":"Rábanos","category":"Verduras","method":"Efectivo","amount":0.25,"notes":""},{"id":"hist-sale-264","date":"2026-11-25","time":"","product":"Pepino","category":"Verduras","method":"Efectivo","amount":0.25,"notes":""},{"id":"hist-sale-265","date":"2026-11-25","time":"","product":"Aguacates","category":"Frutas","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-266","date":"2026-11-25","time":"","product":"Pepino Preparado","category":"Verduras","method":"Efectivo","amount":0.5,"notes":""},{"id":"hist-sale-267","date":"2026-11-25","time":"","product":"Pepino","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-268","date":"2026-11-25","time":"","product":"Limones","category":"Frutas","method":"Efectivo","amount":0.25,"notes":""},{"id":"hist-sale-269","date":"2026-11-25","time":"","product":"Guisquil","category":"Verduras","method":"Efectivo","amount":2.0,"notes":""},{"id":"hist-sale-270","date":"2026-11-25","time":"","product":"Pepino","category":"Verduras","method":"Efectivo","amount":3.0,"notes":""},{"id":"hist-sale-271","date":"2026-11-25","time":"","product":"Ajos","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-272","date":"2026-11-25","time":"","product":"Chile Verde","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-273","date":"2026-11-25","time":"","product":"Lechuga","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-274","date":"2026-11-25","time":"","product":"Limones","category":"Frutas","method":"Efectivo","amount":0.5,"notes":""},{"id":"hist-sale-275","date":"2026-11-25","time":"","product":"Pepino","category":"Verduras","method":"Efectivo","amount":0.5,"notes":""},{"id":"hist-sale-276","date":"2026-11-25","time":"","product":"Guisquil","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-277","date":"2026-11-25","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-278","date":"2026-11-25","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-279","date":"2026-11-25","time":"","product":"Aguacates","category":"Frutas","method":"Efectivo","amount":2.0,"notes":""},{"id":"hist-sale-280","date":"2026-11-25","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-281","date":"2026-11-25","time":"","product":"Cebolla","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-282","date":"2026-11-25","time":"","product":"Rábanos","category":"Verduras","method":"Efectivo","amount":0.5,"notes":""},{"id":"hist-sale-283","date":"2026-11-25","time":"","product":"Pepino","category":"Verduras","method":"Efectivo","amount":0.5,"notes":""},{"id":"hist-sale-284","date":"2026-11-25","time":"","product":"Plátanos","category":"Frutas","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-285","date":"2026-11-25","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-286","date":"2026-11-25","time":"","product":"Pepino Preparado","category":"Verduras","method":"Efectivo","amount":1.5,"notes":""},{"id":"hist-sale-287","date":"2026-11-26","time":"","product":"Cebolla Blanca","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-288","date":"2026-11-26","time":"","product":"Chile Verde","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-289","date":"2026-11-26","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-290","date":"2026-11-26","time":"","product":"Plátanos","category":"Frutas","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-291","date":"2026-11-26","time":"","product":"Chile Verde","category":"Verduras","method":"Efectivo","amount":2.0,"notes":""},{"id":"hist-sale-292","date":"2026-11-26","time":"","product":"Pepino","category":"Verduras","method":"Efectivo","amount":4.0,"notes":""},{"id":"hist-sale-293","date":"2026-11-26","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-294","date":"2026-11-26","time":"","product":"Aguacates","category":"Frutas","method":"Efectivo","amount":2.0,"notes":""},{"id":"hist-sale-295","date":"2026-11-26","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":2.0,"notes":""},{"id":"hist-sale-296","date":"2026-11-26","time":"","product":"Cebolla","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-297","date":"2026-11-26","time":"","product":"Aguacates","category":"Frutas","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-298","date":"2026-11-26","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-299","date":"2026-11-26","time":"","product":"Aguacates","category":"Frutas","method":"Efectivo","amount":0.5,"notes":""},{"id":"hist-sale-300","date":"2026-11-26","time":"","product":"Chile Verde","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-301","date":"2026-11-26","time":"","product":"Limones","category":"Frutas","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-302","date":"2026-11-26","time":"","product":"Repollo","category":"Verduras","method":"Efectivo","amount":2.5,"notes":""},{"id":"hist-sale-303","date":"2026-11-26","time":"","product":"Repollo","category":"Verduras","method":"Efectivo","amount":2.5,"notes":""},{"id":"hist-sale-304","date":"2026-11-26","time":"","product":"Guisquil","category":"Verduras","method":"Efectivo","amount":2.0,"notes":""},{"id":"hist-sale-305","date":"2026-11-26","time":"","product":"Limones","category":"Frutas","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-306","date":"2026-11-26","time":"","product":"Repollo","category":"Verduras","method":"Efectivo","amount":2.0,"notes":""},{"id":"hist-sale-307","date":"2026-11-26","time":"","product":"Cebolla","category":"Verduras","method":"Efectivo","amount":2.0,"notes":""},{"id":"hist-sale-308","date":"2026-11-26","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":3.0,"notes":""},{"id":"hist-sale-309","date":"2026-11-26","time":"","product":"Zanahoria","category":"Verduras","method":"Efectivo","amount":0.5,"notes":""},{"id":"hist-sale-310","date":"2026-11-26","time":"","product":"Jalapeños","category":"Verduras","method":"Efectivo","amount":0.5,"notes":""},{"id":"hist-sale-311","date":"2026-11-26","time":"","product":"Chile Verde","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-312","date":"2026-11-26","time":"","product":"Pepino","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-313","date":"2026-11-26","time":"","product":"Pepino","category":"Verduras","method":"Efectivo","amount":2.0,"notes":""},{"id":"hist-sale-314","date":"2026-11-26","time":"","product":"Lechuga","category":"Verduras","method":"Efectivo","amount":5.0,"notes":""},{"id":"hist-sale-315","date":"2026-11-26","time":"","product":"Repollo","category":"Verduras","method":"Efectivo","amount":12.0,"notes":""},{"id":"hist-sale-316","date":"2026-11-27","time":"","product":"papa","category":"Verduras","method":"Efectivo","amount":0.75,"notes":""},{"id":"hist-sale-317","date":"2026-11-27","time":"","product":"GÜIsquil","category":"Verduras","method":"Efectivo","amount":0.5,"notes":""},{"id":"hist-sale-318","date":"2026-11-27","time":"","product":"pepino","category":"Verduras","method":"Efectivo","amount":2.5,"notes":""},{"id":"hist-sale-319","date":"2026-11-27","time":"","product":"tomate","category":"Verduras","method":"Efectivo","amount":6.0,"notes":""},{"id":"hist-sale-320","date":"2026-11-27","time":"","product":"repollo","category":"Verduras","method":"Efectivo","amount":10.0,"notes":""},{"id":"hist-sale-321","date":"2026-11-27","time":"","product":"Aguacate (2 x $1.00)","category":"Frutas","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-322","date":"2026-11-27","time":"","product":"Aguacate","category":"Verduras","method":"Efectivo","amount":0.5,"notes":""},{"id":"hist-sale-323","date":"2026-11-27","time":"","product":"LimÓN","category":"Verduras","method":"Efectivo","amount":0.25,"notes":""},{"id":"hist-sale-324","date":"2026-11-27","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-325","date":"2026-11-27","time":"","product":"Cebolla Blanca","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-326","date":"2026-11-27","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-327","date":"2026-11-27","time":"","product":"Chile Verde","category":"Verduras","method":"Efectivo","amount":1.5,"notes":""},{"id":"hist-sale-328","date":"2026-11-27","time":"","product":"Papa","category":"Verduras","method":"Efectivo","amount":0.75,"notes":""},{"id":"hist-sale-329","date":"2026-11-27","time":"","product":"Chile Verde","category":"Verduras","method":"Efectivo","amount":0.5,"notes":""},{"id":"hist-sale-330","date":"2026-11-27","time":"","product":"Papa","category":"Verduras","method":"Efectivo","amount":0.75,"notes":""},{"id":"hist-sale-331","date":"2026-11-27","time":"","product":"LimÓN","category":"Verduras","method":"Efectivo","amount":0.4,"notes":""},{"id":"hist-sale-332","date":"2026-11-27","time":"","product":"Chile Verde","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-333","date":"2026-11-27","time":"","product":"Cebolla Blanca","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-334","date":"2026-11-27","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-335","date":"2026-11-27","time":"","product":"Pepino","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-336","date":"2026-11-27","time":"","product":"Cebolla Blanca","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-337","date":"2026-11-27","time":"","product":"Chile Verde","category":"Verduras","method":"Efectivo","amount":2.0,"notes":""},{"id":"hist-sale-338","date":"2026-11-27","time":"","product":"Pepino","category":"Verduras","method":"Efectivo","amount":2.0,"notes":""},{"id":"hist-sale-339","date":"2026-11-27","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-340","date":"2026-11-27","time":"","product":"Cebolla Blanca (4 x $1.00)","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-341","date":"2026-11-27","time":"","product":"Cebolla Blanca (4 x $1.00)","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-342","date":"2026-11-27","time":"","product":"Chile Verde (6 x $1.00)","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-343","date":"2026-11-27","time":"","product":"Chile Verde (6 x $1.00)","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-344","date":"2026-11-28","time":"","product":"Repollo","category":"Verduras","method":"Efectivo","amount":17.5,"notes":""},{"id":"hist-sale-345","date":"2026-11-28","time":"","product":"Papas","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-346","date":"2026-11-28","time":"","product":"Limones","category":"Frutas","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-347","date":"2026-11-28","time":"","product":"Guisquil","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-348","date":"2026-11-28","time":"","product":"Chile Verde","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-349","date":"2026-11-28","time":"","product":"Cebolla Blanca","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-350","date":"2026-11-28","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":2.0,"notes":""},{"id":"hist-sale-351","date":"2026-11-28","time":"","product":"Repollo","category":"Verduras","method":"Efectivo","amount":2.5,"notes":""},{"id":"hist-sale-352","date":"2026-11-30","time":"","product":"papa","category":"Otros","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-353","date":"2026-11-30","time":"","product":"Guisquil (4 x $1.00)","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-354","date":"2026-11-30","time":"","product":"Guisquil (4 x $1.00)","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-355","date":"2026-11-30","time":"","product":"Tomate (10 x $1.00)","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-356","date":"2026-11-30","time":"","product":"Tomate (10 x $1.00)","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-357","date":"2026-11-30","time":"","product":"Limones (8 x $1.00)","category":"Frutas","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-358","date":"2026-11-30","time":"","product":"Limones (8 x $1.00)","category":"Frutas","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-359","date":"2026-11-30","time":"","product":"Chile Verde (6 x $1.00)","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-360","date":"2026-11-30","time":"","product":"Tomate (10 x $1.00)","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-361","date":"2026-11-30","time":"","product":"Aguacates (2 x $1.00)","category":"Frutas","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-362","date":"2026-11-30","time":"","product":"Chile Verde (6 x $1.00)","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-363","date":"2026-11-30","time":"","product":"Cebolla Blanca (4 x $1.00)","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-364","date":"2026-11-30","time":"","product":"Tomate (10 x $1.00)","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-365","date":"2026-11-30","time":"","product":"Pepino (4 x $1.00)","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-366","date":"2026-11-30","time":"","product":"Tomate (10 x $1.00)","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-367","date":"2026-11-30","time":"","product":"Pepino (4 x $1.00)","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-368","date":"2026-11-30","time":"","product":"Guisquil (4 x $1.00)","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-369","date":"2026-11-30","time":"","product":"Chile Verde (6 x $1.00)","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-370","date":"2026-11-30","time":"","product":"Tomate (10 x $1.00)","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-371","date":"2026-11-30","time":"","product":"aguacate","category":"Otros","method":"Efectivo","amount":0.25,"notes":""},{"id":"hist-sale-372","date":"2026-11-30","time":"","product":"Pepino (4 x $1.00)","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-373","date":"2026-11-30","time":"","product":"Pepino (Unitario)","category":"Verduras","method":"Efectivo","amount":0.25,"notes":""},{"id":"hist-sale-374","date":"2026-11-30","time":"","product":"Pepino (Unitario)","category":"Verduras","method":"Efectivo","amount":0.25,"notes":""},{"id":"hist-sale-375","date":"2026-11-30","time":"","product":"papa","category":"Otros","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-376","date":"2026-11-30","time":"","product":"Aguacates (2 x $1.00)","category":"Frutas","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-377","date":"2026-12-01","time":"","product":"Tomate (10 x $1.00)","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-378","date":"2026-12-01","time":"","product":"Pepino (4 x $1.00)","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-379","date":"2026-12-01","time":"","product":"Aguacates (2 x $1.00)","category":"Frutas","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-380","date":"2026-12-01","time":"","product":"Cebolla Morada (4 x $1.00)","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-381","date":"2026-12-01","time":"","product":"Pepino (4 x $1.00)","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-382","date":"2026-12-01","time":"","product":"Aguacates (2 x $1.00)","category":"Frutas","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-383","date":"2026-12-02","time":"","product":"Tomate (10 x $1.00)","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-384","date":"2026-12-02","time":"","product":"Pepino (Unitario)","category":"Verduras","method":"Efectivo","amount":0.25,"notes":""},{"id":"hist-sale-385","date":"2026-12-02","time":"","product":"Pepino (Unitario)","category":"Verduras","method":"Efectivo","amount":0.25,"notes":""},{"id":"hist-sale-386","date":"2026-12-02","time":"","product":"Cebolla Morada (Unitario)","category":"Verduras","method":"Efectivo","amount":0.25,"notes":""},{"id":"hist-sale-387","date":"2026-12-02","time":"","product":"Cebolla Blanca (Unitario)","category":"Verduras","method":"Efectivo","amount":0.25,"notes":""},{"id":"hist-sale-388","date":"2026-12-02","time":"","product":"Chile Verde (6 x $1.00)","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-389","date":"2026-12-02","time":"","product":"Pepino preparado","category":"Otros","method":"Efectivo","amount":0.5,"notes":""},{"id":"hist-sale-390","date":"2026-12-02","time":"","product":"Aguacates (2 x $1.00)","category":"Frutas","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-391","date":"2026-12-02","time":"","product":"Tomate (10 x $1.00)","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-392","date":"2026-12-02","time":"","product":"Pepino (4 x $1.00)","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-393","date":"2026-12-02","time":"","product":"Pepino (4 x $1.00)","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-394","date":"2026-12-02","time":"","product":"Pepino (4 x $1.00)","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-395","date":"2026-12-02","time":"","product":"Tomate (10 x $1.00)","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-396","date":"2026-12-02","time":"","product":"Tomate (10 x $1.00)","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-397","date":"2026-12-02","time":"","product":"Cebolla Morada (4 x $1.00)","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-398","date":"2026-12-02","time":"","product":"Tomate (10 x $1.00)","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-399","date":"2026-12-02","time":"","product":"Tomate (10 x $1.00)","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-400","date":"2026-12-02","time":"","product":"Chile Verde (6 x $1.00)","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-401","date":"2026-12-02","time":"","product":"Chile Verde (6 x $1.00)","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-402","date":"2026-12-02","time":"","product":"Cebolla Blanca (4 x $1.00)","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-403","date":"2026-12-02","time":"","product":"Cebolla Morada (4 x $1.00)","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-404","date":"2026-12-02","time":"","product":"Tomate","category":"Otros","method":"Efectivo","amount":0.5,"notes":""},{"id":"hist-sale-405","date":"2026-12-02","time":"","product":"Pepino (4 x $1.00)","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-406","date":"2026-12-02","time":"","product":"Tomate (10 x $1.00)","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-407","date":"2026-12-02","time":"","product":"Guisquil (4 x $1.00)","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-408","date":"2026-12-02","time":"","product":"Guisquil (4 x $1.00)","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-409","date":"2026-12-02","time":"","product":"Tomate (10 x $1.00)","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-410","date":"2026-12-02","time":"","product":"Tomate (10 x $1.00)","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-411","date":"2026-12-02","time":"","product":"Cebolla Blanca (4 x $1.00)","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-412","date":"2026-12-03","time":"","product":"Pepino (4 x $1.00)","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-413","date":"2026-12-03","time":"","product":"Pepino (4 x $1.00)","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-414","date":"2026-12-03","time":"","product":"Ajos (2 redes x $1.00)","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-415","date":"2026-12-03","time":"","product":"Tomate (10 x $1.00)","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-416","date":"2026-12-03","time":"","product":"Pepino (4 x $1.00)","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-417","date":"2026-12-03","time":"","product":"Cebolla Morada (Unitario)","category":"Verduras","method":"Efectivo","amount":0.25,"notes":""},{"id":"hist-sale-418","date":"2026-12-03","time":"","product":"Cebolla Morada (Unitario)","category":"Verduras","method":"Efectivo","amount":0.25,"notes":""},{"id":"hist-sale-419","date":"2026-12-03","time":"","product":"Cebolla Blanca (Unitario)","category":"Verduras","method":"Efectivo","amount":0.25,"notes":""},{"id":"hist-sale-420","date":"2026-12-03","time":"","product":"Cebolla Blanca (Unitario)","category":"Verduras","method":"Efectivo","amount":0.25,"notes":""},{"id":"hist-sale-421","date":"2026-12-03","time":"","product":"Tomate","category":"Otros","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-422","date":"2026-12-03","time":"","product":"Pepino preparado","category":"Otros","method":"Efectivo","amount":0.5,"notes":""},{"id":"hist-sale-423","date":"2026-12-03","time":"","product":"Tomate (10 x $1.00)","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-424","date":"2026-12-03","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-425","date":"2026-12-03","time":"","product":"Pepino (4 x $1.00)","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-426","date":"2026-12-03","time":"","product":"Ajos","category":"Verduras","method":"Efectivo","amount":2.0,"notes":""},{"id":"hist-sale-427","date":"2026-12-03","time":"","product":"Chile Verde","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-428","date":"2026-12-03","time":"","product":"Cebolla Blanca","category":"Verduras","method":"Efectivo","amount":1.5,"notes":""},{"id":"hist-sale-429","date":"2026-12-03","time":"","product":"Jalapeños (6 x $1.00)","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-430","date":"2026-12-04","time":"","product":"Repollo","category":"Verduras","method":"Efectivo","amount":2.0,"notes":""},{"id":"hist-sale-431","date":"2026-12-04","time":"","product":"Cebolla Morada","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-432","date":"2026-12-04","time":"","product":"Cebolla Blanca","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-433","date":"2026-12-04","time":"","product":"Guisquil","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-434","date":"2026-12-04","time":"","product":"Pepino","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-435","date":"2026-12-04","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-436","date":"2026-12-04","time":"","product":"Pepino (Unitario)","category":"Verduras","method":"Efectivo","amount":0.25,"notes":""},{"id":"hist-sale-437","date":"2026-12-04","time":"","product":"Tomate (Unitario)","category":"Verduras","method":"Efectivo","amount":0.15,"notes":""},{"id":"hist-sale-438","date":"2026-12-04","time":"","product":"Limones (Unitario)","category":"Frutas","method":"Efectivo","amount":0.15,"notes":""},{"id":"hist-sale-439","date":"2026-12-04","time":"","product":"Cebolla Blanca (Unitario)","category":"Verduras","method":"Efectivo","amount":0.25,"notes":""},{"id":"hist-sale-440","date":"2026-12-04","time":"","product":"Cebolla Blanca (Unitario)","category":"Verduras","method":"Efectivo","amount":0.25,"notes":""},{"id":"hist-sale-441","date":"2026-12-04","time":"","product":"Cebolla Blanca (4 x $1.00)","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-442","date":"2026-12-04","time":"","product":"Ajos (2 redes x $1.00)","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-443","date":"2026-12-04","time":"","product":"Tomate (10 x $1.00)","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-444","date":"2026-12-04","time":"","product":"Tomate (10 x $1.00)","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-445","date":"2026-12-04","time":"","product":"Limones","category":"Verduras","method":"Efectivo","amount":0.5,"notes":""},{"id":"hist-sale-446","date":"2026-12-04","time":"","product":"Tomate (10 x $1.00)","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-447","date":"2026-12-05","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-448","date":"2026-12-05","time":"","product":"Pepino","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-449","date":"2026-12-05","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":2.0,"notes":""},{"id":"hist-sale-450","date":"2026-12-05","time":"","product":"Cebolla Morada","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-451","date":"2026-12-05","time":"","product":"Cebolla Blanca","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-452","date":"2026-12-05","time":"","product":"Chile Verde","category":"Verduras","method":"Efectivo","amount":0.5,"notes":""},{"id":"hist-sale-453","date":"2026-12-05","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-454","date":"2026-12-05","time":"","product":"Cebolla Blanca","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-455","date":"2026-12-05","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":2.0,"notes":""},{"id":"hist-sale-456","date":"2026-12-06","time":"","product":"Cebolla Blanca","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-457","date":"2026-12-06","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-458","date":"2026-12-06","time":"","product":"Repollo","category":"Verduras","method":"Efectivo","amount":11.0,"notes":""},{"id":"hist-sale-459","date":"2026-12-07","time":"","product":"Salsa de Tomate","category":"Verduras","method":"Efectivo","amount":0.5,"notes":""},{"id":"hist-sale-460","date":"2026-12-07","time":"","product":"Chile Verde","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-461","date":"2026-12-07","time":"","product":"Cebolla Blanca","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-462","date":"2026-12-07","time":"","product":"Pepino","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-463","date":"2026-12-07","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-464","date":"2026-12-07","time":"","product":"Pepino","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-465","date":"2026-12-07","time":"","product":"Cebolla Morada","category":"Verduras","method":"Efectivo","amount":5.0,"notes":""},{"id":"hist-sale-466","date":"2026-12-07","time":"","product":"Salsa de Tomate","category":"Verduras","method":"Efectivo","amount":0.5,"notes":""},{"id":"hist-sale-467","date":"2026-12-07","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":0.5,"notes":""},{"id":"hist-sale-468","date":"2026-12-07","time":"","product":"Guisquil","category":"Verduras","method":"Efectivo","amount":0.5,"notes":""},{"id":"hist-sale-469","date":"2026-12-07","time":"","product":"Cebolla Blanca","category":"Verduras","method":"Efectivo","amount":0.5,"notes":""},{"id":"hist-sale-470","date":"2026-12-07","time":"","product":"Chile Verde","category":"Verduras","method":"Efectivo","amount":0.5,"notes":""},{"id":"hist-sale-471","date":"2026-12-07","time":"","product":"Chile Verde","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-472","date":"2026-12-07","time":"","product":"Ajos","category":"Verduras","method":"Efectivo","amount":0.5,"notes":""},{"id":"hist-sale-473","date":"2026-12-07","time":"","product":"Papas","category":"Verduras","method":"Efectivo","amount":2.25,"notes":""},{"id":"hist-sale-474","date":"2026-12-07","time":"","product":"Guisquil","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-475","date":"2026-12-07","time":"","product":"Pepino","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-476","date":"2026-12-07","time":"","product":"Cebolla Morada","category":"Verduras","method":"Efectivo","amount":2.0,"notes":""},{"id":"hist-sale-477","date":"2026-12-07","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-478","date":"2026-12-07","time":"","product":"Tomate","category":"Verduras","method":"Efectivo","amount":2.0,"notes":""},{"id":"hist-sale-479","date":"2026-12-08","time":"","product":"Chile Verde","category":"Verduras","method":"Transferencia","amount":1.0,"notes":""},{"id":"hist-sale-480","date":"2026-12-08","time":"","product":"Pepino","category":"Verduras","method":"Transferencia","amount":1.0,"notes":""},{"id":"hist-sale-481","date":"2026-12-08","time":"","product":"Cebolla Blanca","category":"Verduras","method":"Transferencia","amount":1.0,"notes":""},{"id":"hist-sale-482","date":"2026-12-08","time":"","product":"Tomate","category":"Verduras","method":"Transferencia","amount":3.0,"notes":""},{"id":"hist-sale-483","date":"2026-12-08","time":"","product":"Ajos","category":"Verduras","method":"Transferencia","amount":1.0,"notes":""},{"id":"hist-sale-484","date":"2026-12-08","time":"","product":"Chile Verde","category":"Verduras","method":"Transferencia","amount":2.0,"notes":""},{"id":"hist-sale-485","date":"2026-12-08","time":"","product":"Tomate","category":"Verduras","method":"Transferencia","amount":1.0,"notes":""},{"id":"hist-sale-486","date":"2026-12-08","time":"","product":"Cebolla Blanca","category":"Verduras","method":"Transferencia","amount":1.0,"notes":""},{"id":"hist-sale-487","date":"2026-12-08","time":"","product":"Ajos","category":"Verduras","method":"Transferencia","amount":2.0,"notes":""},{"id":"hist-sale-488","date":"2026-12-08","time":"","product":"Cebolla Morada (4 x $1.00)","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-489","date":"2026-12-08","time":"","product":"Tomate (10 x $1.00)","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-490","date":"2026-12-08","time":"","product":"Tomate","category":"Otros","method":"Efectivo","amount":1.5,"notes":""},{"id":"hist-sale-491","date":"2026-12-08","time":"","product":"Tomate (10 x $1.00)","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-492","date":"2026-12-08","time":"","product":"Tomate (10 x $1.00)","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-493","date":"2026-12-08","time":"","product":"Tomate","category":"Otros","method":"Efectivo","amount":4.0,"notes":""},{"id":"hist-sale-494","date":"2026-12-08","time":"","product":"Cebolla Blanca (4 x $1.00)","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-495","date":"2026-12-08","time":"","product":"Tomate (10 x $1.00)","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-496","date":"2026-12-08","time":"","product":"Pepino","category":"Otros","method":"Efectivo","amount":0.75,"notes":""},{"id":"hist-sale-497","date":"2026-12-08","time":"","product":"Tomate (10 x $1.00)","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-498","date":"2026-12-08","time":"","product":"Tomate (10 x $1.00)","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-499","date":"2026-12-08","time":"","product":"Cebolla Blanca (4 x $1.00)","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-500","date":"2026-12-08","time":"","product":"Ajos (2 redes x $1.00)","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-501","date":"2026-12-08","time":"","product":"Ajos (2 redes x $1.00)","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""},{"id":"hist-sale-502","date":"2026-12-08","time":"","product":"Pepino","category":"Otros","method":"Efectivo","amount":0.5,"notes":""},{"id":"hist-sale-503","date":"2026-12-08","time":"","product":"Tomate (10 x $1.00)","category":"Verduras","method":"Efectivo","amount":1.0,"notes":""}];
+    const HISTORICAL_EXPENSES = [{"id":"hist-expense-001","date":"2026-11-23","time":"","description":"100 bolsa mini, 100 bolsa #2, 100 bolsa #3, 1 bolsa 1/2 jardín","type":"Insumos","method":"Efectivo","amount":10.18,"notes":""},{"id":"hist-expense-002","date":"2026-11-26","time":"","description":"10 páginas blancas","type":"Papelería / Insumos","method":"Efectivo","amount":0.5,"notes":""},{"id":"hist-expense-003","date":"2026-12-01","time":"","description":"Pago Encargado (Semanal)","type":"Semanal","method":"Efectivo","amount":50.0,"notes":""}];
+    const HISTORY_IMPORT_VERSION = 1;
+    const INITIAL_OPENING_CASH = -572.12;
 
-    function libretaLedger() {
-      return {
-        // Cuadre: ventas $562.80 - salidas $60.68 + efectivo inicial = caja física $29.80
-        openingCash: -472.32,
-        weeklyPayments: [
-          { id: 501, concept: "1er Pago — Recibido", amount: 50.00, payDay: "Sábado", method: "Efectivo", paid: true, paidDate: "2026-11-21" }
-        ],
-        sales: [
-          // 2026-11-30
-          { id: "s-30-23", date: "2026-11-30", product: "Papas", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-30-22", date: "2026-11-30", product: "Guisquil", amount: 2.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-30-21", date: "2026-11-30", product: "Tomate", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-30-20", date: "2026-11-30", product: "Tomate", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-30-19", date: "2026-11-30", product: "Limones", amount: 1.00, category: "Frutas", method: "Efectivo" },
-          { id: "s-30-18", date: "2026-11-30", product: "Limones", amount: 1.00, category: "Frutas", method: "Efectivo" },
-          { id: "s-30-17", date: "2026-11-30", product: "Chile Verde", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-30-16", date: "2026-11-30", product: "Tomate", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-30-15", date: "2026-11-30", product: "Aguacates", amount: 1.00, category: "Frutas", method: "Efectivo" },
-          { id: "s-30-14", date: "2026-11-30", product: "Chile Verde", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-30-13", date: "2026-11-30", product: "Cebolla Blanca", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-30-12", date: "2026-11-30", product: "Tomate", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-30-11", date: "2026-11-30", product: "Pepino", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-30-10", date: "2026-11-30", product: "Pepino", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-30-9", date: "2026-11-30", product: "Chile Verde", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-30-8", date: "2026-11-30", product: "Guisquil", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-30-7", date: "2026-11-30", product: "Tomate", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-30-6", date: "2026-11-30", product: "Tomate", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-30-5", date: "2026-11-30", product: "Aguacates", amount: 0.25, category: "Frutas", method: "Efectivo" },
-          { id: "s-30-4", date: "2026-11-30", product: "Pepino", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-30-3", date: "2026-11-30", product: "Pepino", amount: 0.50, category: "Verduras", method: "Efectivo" },
-          { id: "s-30-2", date: "2026-11-30", product: "Papas", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-30-1", date: "2026-11-30", product: "Aguacates", amount: 1.00, category: "Frutas", method: "Efectivo" },
-          // 2026-11-28
-          { id: "s-28-8", date: "2026-11-28", product: "Repollo", amount: 17.50, category: "Verduras", method: "Efectivo" },
-          { id: "s-28-7", date: "2026-11-28", product: "Papas", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-28-6", date: "2026-11-28", product: "Limones", amount: 1.00, category: "Frutas", method: "Efectivo" },
-          { id: "s-28-5", date: "2026-11-28", product: "Guisquil", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-28-4", date: "2026-11-28", product: "Chile Verde", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-28-3", date: "2026-11-28", product: "Cebolla Blanca", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-28-2", date: "2026-11-28", product: "Tomate", amount: 2.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-28-1", date: "2026-11-28", product: "Repollo", amount: 2.50, category: "Verduras", method: "Efectivo" },
-          // 2026-11-27
-          { id: "s-27-26", date: "2026-11-27", product: "Papas", amount: 0.75, category: "Verduras", method: "Efectivo" },
-          { id: "s-27-25", date: "2026-11-27", product: "Guisquil", amount: 0.55, category: "Verduras", method: "Efectivo" },
-          { id: "s-27-24", date: "2026-11-27", product: "Pepino", amount: 2.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-27-23", date: "2026-11-27", product: "Tomate", amount: 6.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-27-22", date: "2026-11-27", product: "Repollo", amount: 10.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-27-21", date: "2026-11-27", product: "Aguacates", amount: 1.00, category: "Frutas", method: "Efectivo" },
-          { id: "s-27-20", date: "2026-11-27", product: "Aguacates", amount: 0.50, category: "Frutas", method: "Efectivo" },
-          { id: "s-27-19", date: "2026-11-27", product: "Limones", amount: 0.25, category: "Frutas", method: "Efectivo" },
-          { id: "s-27-18", date: "2026-11-27", product: "Tomate", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-27-17", date: "2026-11-27", product: "Cebolla", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-27-16", date: "2026-11-27", product: "Tomate", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-27-15", date: "2026-11-27", product: "Chile Verde", amount: 1.50, category: "Verduras", method: "Efectivo" },
-          { id: "s-27-14", date: "2026-11-27", product: "Papas", amount: 0.75, category: "Verduras", method: "Efectivo" },
-          { id: "s-27-13", date: "2026-11-27", product: "Chile Verde", amount: 0.50, category: "Verduras", method: "Efectivo" },
-          { id: "s-27-12", date: "2026-11-27", product: "Papas", amount: 0.75, category: "Verduras", method: "Efectivo" },
-          { id: "s-27-11", date: "2026-11-27", product: "Limones", amount: 0.40, category: "Frutas", method: "Efectivo" },
-          { id: "s-27-10", date: "2026-11-27", product: "Chile Verde", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-27-9", date: "2026-11-27", product: "Cebolla Blanca", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-27-8", date: "2026-11-27", product: "Tomate", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-27-7", date: "2026-11-27", product: "Pepino", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-27-6", date: "2026-11-27", product: "Cebolla Blanca", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-27-5", date: "2026-11-27", product: "Chile Verde", amount: 2.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-27-4", date: "2026-11-27", product: "Pepino", amount: 2.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-27-3", date: "2026-11-27", product: "Tomate", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-27-2", date: "2026-11-27", product: "Cebolla Blanca", amount: 2.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-27-1", date: "2026-11-27", product: "Chile Verde", amount: 2.00, category: "Verduras", method: "Efectivo" },
-          // 2026-11-26
-          { id: "s-26-29", date: "2026-11-26", product: "Cebolla Blanca", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-26-28", date: "2026-11-26", product: "Chile Verde", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-26-27", date: "2026-11-26", product: "Tomate", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-26-26", date: "2026-11-26", product: "Plátanos", amount: 1.00, category: "Frutas", method: "Efectivo" },
-          { id: "s-26-25", date: "2026-11-26", product: "Chile Verde", amount: 2.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-26-24", date: "2026-11-26", product: "Pepino", amount: 4.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-26-23", date: "2026-11-26", product: "Tomate", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-26-22", date: "2026-11-26", product: "Aguacates", amount: 2.00, category: "Frutas", method: "Efectivo" },
-          { id: "s-26-21", date: "2026-11-26", product: "Tomate", amount: 2.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-26-20", date: "2026-11-26", product: "Cebolla", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-26-19", date: "2026-11-26", product: "Aguacates", amount: 1.00, category: "Frutas", method: "Efectivo" },
-          { id: "s-26-18", date: "2026-11-26", product: "Tomate", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-26-17", date: "2026-11-26", product: "Aguacates", amount: 0.50, category: "Frutas", method: "Efectivo" },
-          { id: "s-26-16", date: "2026-11-26", product: "Chile Verde", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-26-15", date: "2026-11-26", product: "Limones", amount: 1.00, category: "Frutas", method: "Efectivo" },
-          { id: "s-26-14", date: "2026-11-26", product: "Repollo", amount: 2.50, category: "Verduras", method: "Efectivo" },
-          { id: "s-26-13", date: "2026-11-26", product: "Repollo", amount: 2.50, category: "Verduras", method: "Efectivo" },
-          { id: "s-26-12", date: "2026-11-26", product: "Guisquil", amount: 2.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-26-11", date: "2026-11-26", product: "Limones", amount: 1.00, category: "Frutas", method: "Efectivo" },
-          { id: "s-26-10", date: "2026-11-26", product: "Repollo", amount: 2.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-26-9", date: "2026-11-26", product: "Cebolla", amount: 2.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-26-8", date: "2026-11-26", product: "Tomate", amount: 3.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-26-7", date: "2026-11-26", product: "Zanahoria", amount: 0.50, category: "Verduras", method: "Efectivo" },
-          { id: "s-26-6", date: "2026-11-26", product: "Jalapeños", amount: 0.50, category: "Verduras", method: "Efectivo" },
-          { id: "s-26-5", date: "2026-11-26", product: "Chile Verde", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-26-4", date: "2026-11-26", product: "Pepino", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-26-3", date: "2026-11-26", product: "Pepino", amount: 2.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-26-2", date: "2026-11-26", product: "Lechuga", amount: 5.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-26-1", date: "2026-11-26", product: "Repollo", amount: 12.00, category: "Verduras", method: "Efectivo" },
-          // 2026-11-25
-          { id: "s-25-33", date: "2026-11-25", product: "Aguacates", amount: 3.00, category: "Frutas", method: "Efectivo" },
-          { id: "s-25-32", date: "2026-11-25", product: "Guisquil", amount: 3.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-25-31", date: "2026-11-25", product: "Elotes", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-25-30", date: "2026-11-25", product: "Plátanos", amount: 1.00, category: "Frutas", method: "Efectivo" },
-          { id: "s-25-29", date: "2026-11-25", product: "Aguacates", amount: 1.00, category: "Frutas", method: "Efectivo" },
-          { id: "s-25-28", date: "2026-11-25", product: "Plátanos", amount: 1.00, category: "Frutas", method: "Efectivo" },
-          { id: "s-25-27", date: "2026-11-25", product: "Chile Verde", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-25-26", date: "2026-11-25", product: "Lechuga", amount: 1.50, category: "Verduras", method: "Efectivo" },
-          { id: "s-25-25", date: "2026-11-25", product: "Aguacates", amount: 2.00, category: "Frutas", method: "Efectivo" },
-          { id: "s-25-24", date: "2026-11-25", product: "Rábanos", amount: 0.25, category: "Verduras", method: "Efectivo" },
-          { id: "s-25-23", date: "2026-11-25", product: "Pepino", amount: 0.25, category: "Verduras", method: "Efectivo" },
-          { id: "s-25-22", date: "2026-11-25", product: "Aguacates", amount: 1.00, category: "Frutas", method: "Efectivo" },
-          { id: "s-25-21", date: "2026-11-25", product: "Pepino Preparado", amount: 0.50, category: "Verduras", method: "Efectivo" },
-          { id: "s-25-20", date: "2026-11-25", product: "Pepino", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-25-19", date: "2026-11-25", product: "Limones", amount: 0.25, category: "Frutas", method: "Efectivo" },
-          { id: "s-25-18", date: "2026-11-25", product: "Guisquil", amount: 2.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-25-17", date: "2026-11-25", product: "Pepino", amount: 3.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-25-16", date: "2026-11-25", product: "Ajos", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-25-15", date: "2026-11-25", product: "Chile Verde", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-25-14", date: "2026-11-25", product: "Lechuga", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-25-13", date: "2026-11-25", product: "Limones", amount: 0.50, category: "Frutas", method: "Efectivo" },
-          { id: "s-25-12", date: "2026-11-25", product: "Pepino", amount: 0.50, category: "Verduras", method: "Efectivo" },
-          { id: "s-25-11", date: "2026-11-25", product: "Guisquil", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-25-10", date: "2026-11-25", product: "Tomate", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-25-9", date: "2026-11-25", product: "Tomate", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-25-8", date: "2026-11-25", product: "Aguacates", amount: 2.00, category: "Frutas", method: "Efectivo" },
-          { id: "s-25-7", date: "2026-11-25", product: "Tomate", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-25-6", date: "2026-11-25", product: "Cebolla", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-25-5", date: "2026-11-25", product: "Rábanos", amount: 0.50, category: "Verduras", method: "Efectivo" },
-          { id: "s-25-4", date: "2026-11-25", product: "Pepino", amount: 0.50, category: "Verduras", method: "Efectivo" },
-          { id: "s-25-3", date: "2026-11-25", product: "Plátanos", amount: 1.00, category: "Frutas", method: "Efectivo" },
-          { id: "s-25-2", date: "2026-11-25", product: "Tomate", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-25-1", date: "2026-11-25", product: "Pepino Preparado", amount: 1.50, category: "Verduras", method: "Efectivo" },
-          // 2026-11-24
-          { id: "s-24-28", date: "2026-11-24", product: "Limones", amount: 0.25, category: "Frutas", method: "Efectivo" },
-          { id: "s-24-27", date: "2026-11-24", product: "Aguacates", amount: 0.50, category: "Frutas", method: "Efectivo" },
-          { id: "s-24-26", date: "2026-11-24", product: "Tomate", amount: 0.50, category: "Verduras", method: "Efectivo" },
-          { id: "s-24-25", date: "2026-11-24", product: "Aguacates", amount: 1.00, category: "Frutas", method: "Efectivo" },
-          { id: "s-24-24", date: "2026-11-24", product: "Limones", amount: 1.00, category: "Frutas", method: "Efectivo" },
-          { id: "s-24-23", date: "2026-11-24", product: "Tomate", amount: 2.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-24-22", date: "2026-11-24", product: "Plátanos", amount: 2.00, category: "Frutas", method: "Efectivo" },
-          { id: "s-24-21", date: "2026-11-24", product: "Chile Verde", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-24-20", date: "2026-11-24", product: "Pepino", amount: 3.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-24-19", date: "2026-11-24", product: "Cebolla", amount: 3.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-24-18", date: "2026-11-24", product: "Aguacates", amount: 1.00, category: "Frutas", method: "Efectivo" },
-          { id: "s-24-17", date: "2026-11-24", product: "Pepino", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-24-16", date: "2026-11-24", product: "Aguacates", amount: 0.50, category: "Frutas", method: "Efectivo" },
-          { id: "s-24-15", date: "2026-11-24", product: "Rábanos", amount: 0.25, category: "Verduras", method: "Efectivo" },
-          { id: "s-24-14", date: "2026-11-24", product: "Lechuga", amount: 1.75, category: "Verduras", method: "Efectivo" },
-          { id: "s-24-13", date: "2026-11-24", product: "Limones", amount: 0.50, category: "Frutas", method: "Efectivo" },
-          { id: "s-24-12", date: "2026-11-24", product: "Tomate", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-24-11", date: "2026-11-24", product: "Aguacates", amount: 0.50, category: "Frutas", method: "Efectivo" },
-          { id: "s-24-10", date: "2026-11-24", product: "Rábanos", amount: 0.25, category: "Verduras", method: "Efectivo" },
-          { id: "s-24-9", date: "2026-11-24", product: "Chile Verde", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-24-8", date: "2026-11-24", product: "Plátanos", amount: 1.00, category: "Frutas", method: "Efectivo" },
-          { id: "s-24-7", date: "2026-11-24", product: "Lechuga", amount: 1.75, category: "Verduras", method: "Efectivo" },
-          { id: "s-24-6", date: "2026-11-24", product: "Tomate", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-24-5", date: "2026-11-24", product: "Limones", amount: 2.00, category: "Frutas", method: "Efectivo" },
-          { id: "s-24-4", date: "2026-11-24", product: "Papas", amount: 1.50, category: "Verduras", method: "Efectivo" },
-          { id: "s-24-3", date: "2026-11-24", product: "Pepino", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-24-2", date: "2026-11-24", product: "Cebolla Blanca", amount: 2.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-24-1", date: "2026-11-24", product: "Plátanos", amount: 2.00, category: "Frutas", method: "Efectivo" },
-          // 2026-11-23
-          { id: "s-23-75", date: "2026-11-23", product: "Cebolla", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-23-74", date: "2026-11-23", product: "Tomate", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-23-73", date: "2026-11-23", product: "Pepino", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-23-72", date: "2026-11-23", product: "Tomate", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-23-71", date: "2026-11-23", product: "Aguacates", amount: 1.00, category: "Frutas", method: "Efectivo" },
-          { id: "s-23-70", date: "2026-11-23", product: "Plátanos", amount: 1.00, category: "Frutas", method: "Efectivo" },
-          { id: "s-23-69", date: "2026-11-23", product: "Plátanos", amount: 1.00, category: "Frutas", method: "Efectivo" },
-          { id: "s-23-68", date: "2026-11-23", product: "Ajos", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-23-67", date: "2026-11-23", product: "Aguacates", amount: 0.50, category: "Frutas", method: "Efectivo" },
-          { id: "s-23-66", date: "2026-11-23", product: "Tomate", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-23-65", date: "2026-11-23", product: "Pepino", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-23-64", date: "2026-11-23", product: "Tomate", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-23-63", date: "2026-11-23", product: "Aguacates", amount: 1.00, category: "Frutas", method: "Efectivo" },
-          { id: "s-23-62", date: "2026-11-23", product: "Aguacates", amount: 1.00, category: "Frutas", method: "Efectivo" },
-          { id: "s-23-61", date: "2026-11-23", product: "Tomate", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-23-60", date: "2026-11-23", product: "Pepino", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-23-59", date: "2026-11-23", product: "Pepino", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-23-58", date: "2026-11-23", product: "Limones", amount: 1.00, category: "Frutas", method: "Efectivo" },
-          { id: "s-23-57", date: "2026-11-23", product: "Tomate", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-23-56", date: "2026-11-23", product: "Tomate", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-23-55", date: "2026-11-23", product: "Zanahoria", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-23-54", date: "2026-11-23", product: "Rábanos", amount: 2.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-23-53", date: "2026-11-23", product: "Pepino", amount: 2.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-23-52", date: "2026-11-23", product: "Papas", amount: 6.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-23-51", date: "2026-11-23", product: "Limones", amount: 1.00, category: "Frutas", method: "Efectivo" },
-          { id: "s-23-50", date: "2026-11-23", product: "Aguacates", amount: 4.00, category: "Frutas", method: "Efectivo" },
-          { id: "s-23-49", date: "2026-11-23", product: "Ajos", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-23-48", date: "2026-11-23", product: "Jalapeños", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-23-47", date: "2026-11-23", product: "Chile Verde", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-23-46", date: "2026-11-23", product: "Plátanos", amount: 1.00, category: "Frutas", method: "Efectivo" },
-          { id: "s-23-45", date: "2026-11-23", product: "Cebolla Morada", amount: 2.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-23-44", date: "2026-11-23", product: "Cebolla Blanca", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-23-43", date: "2026-11-23", product: "Tomate", amount: 2.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-23-42", date: "2026-11-23", product: "Jalapeños", amount: 2.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-23-41", date: "2026-11-23", product: "Cebolla Morada", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-23-40", date: "2026-11-23", product: "Rábanos", amount: 0.50, category: "Verduras", method: "Efectivo" },
-          { id: "s-23-39", date: "2026-11-23", product: "Aguacates", amount: 2.00, category: "Frutas", method: "Efectivo" },
-          { id: "s-23-38", date: "2026-11-23", product: "Chile Verde", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-23-37", date: "2026-11-23", product: "Pepino", amount: 2.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-23-36", date: "2026-11-23", product: "Guisquil", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-23-35", date: "2026-11-23", product: "Tomate", amount: 2.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-23-34", date: "2026-11-23", product: "Aguacates", amount: 1.00, category: "Frutas", method: "Efectivo" },
-          { id: "s-23-33", date: "2026-11-23", product: "Cebolla Morada", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-23-32", date: "2026-11-23", product: "Pepino", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-23-31", date: "2026-11-23", product: "Tomate", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-23-30", date: "2026-11-23", product: "Cebolla Blanca", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-23-29", date: "2026-11-23", product: "Cebolla Morada", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-23-28", date: "2026-11-23", product: "Chile Verde", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-23-27", date: "2026-11-23", product: "Rábanos", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-23-26", date: "2026-11-23", product: "Aguacates", amount: 2.00, category: "Frutas", method: "Efectivo" },
-          { id: "s-23-25", date: "2026-11-23", product: "Pepino", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-23-24", date: "2026-11-23", product: "Guisquil", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-23-23", date: "2026-11-23", product: "Tomate", amount: 2.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-23-22", date: "2026-11-23", product: "Pepino", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-23-21", date: "2026-11-23", product: "Rábanos", amount: 0.50, category: "Verduras", method: "Efectivo" },
-          { id: "s-23-20", date: "2026-11-23", product: "Papas", amount: 3.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-23-19", date: "2026-11-23", product: "Tomate", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-23-18", date: "2026-11-23", product: "Limones", amount: 1.00, category: "Frutas", method: "Efectivo" },
-          { id: "s-23-17", date: "2026-11-23", product: "Cebolla Morada", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-23-16", date: "2026-11-23", product: "Chile Verde", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-23-15", date: "2026-11-23", product: "Zanahoria", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-23-14", date: "2026-11-23", product: "Aguacates", amount: 1.00, category: "Frutas", method: "Efectivo" },
-          { id: "s-23-13", date: "2026-11-23", product: "Aguacates", amount: 1.00, category: "Frutas", method: "Efectivo" },
-          { id: "s-23-12", date: "2026-11-23", product: "Limones", amount: 0.50, category: "Frutas", method: "Efectivo" },
-          { id: "s-23-11", date: "2026-11-23", product: "Tomate", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-23-10", date: "2026-11-23", product: "Pepino", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-23-9", date: "2026-11-23", product: "Plátanos", amount: 1.35, category: "Frutas", method: "Efectivo" },
-          { id: "s-23-8", date: "2026-11-23", product: "Tomate", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-23-7", date: "2026-11-23", product: "Guisquil", amount: 2.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-23-6", date: "2026-11-23", product: "Chile Verde", amount: 2.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-23-5", date: "2026-11-23", product: "Pepino", amount: 4.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-23-4", date: "2026-11-23", product: "Caja de Tomate", amount: 35.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-23-3", date: "2026-11-23", product: "Limones", amount: 1.00, category: "Frutas", method: "Efectivo" },
-          { id: "s-23-2", date: "2026-11-23", product: "Pepino", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-23-1", date: "2026-11-23", product: "Tomate", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          // 2026-11-22
-          { id: "s-22-15", date: "2026-11-22", product: "Tomate", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-22-14", date: "2026-11-22", product: "Tomate", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-22-13", date: "2026-11-22", product: "Limones", amount: 1.00, category: "Frutas", method: "Efectivo" },
-          { id: "s-22-12", date: "2026-11-22", product: "Limones", amount: 0.50, category: "Frutas", method: "Efectivo" },
-          { id: "s-22-11", date: "2026-11-22", product: "Chile Verde", amount: 0.50, category: "Verduras", method: "Efectivo" },
-          { id: "s-22-10", date: "2026-11-22", product: "Pepino", amount: 0.50, category: "Verduras", method: "Efectivo" },
-          { id: "s-22-9", date: "2026-11-22", product: "Guisquil", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-22-8", date: "2026-11-22", product: "Chile Verde", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-22-7", date: "2026-11-22", product: "Pepino", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-22-6", date: "2026-11-22", product: "Caja de Tomate", amount: 20.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-22-5", date: "2026-11-22", product: "Cebolla", amount: 11.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-22-4", date: "2026-11-22", product: "Rábanos", amount: 0.50, category: "Verduras", method: "Efectivo" },
-          { id: "s-22-3", date: "2026-11-22", product: "Guisquil", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-22-2", date: "2026-11-22", product: "Cebolla", amount: 2.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-22-1", date: "2026-11-22", product: "Tomate", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          // 2026-11-21
-          { id: "s-21-55", date: "2026-11-21", product: "Tomate", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-21-54", date: "2026-11-21", product: "Guisquil", amount: 5.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-21-53", date: "2026-11-21", product: "Pepino", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-21-52", date: "2026-11-21", product: "Guisquil", amount: 2.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-21-51", date: "2026-11-21", product: "Tomate", amount: 2.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-21-50", date: "2026-11-21", product: "Tomate", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-21-49", date: "2026-11-21", product: "Cebolla Blanca", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-21-48", date: "2026-11-21", product: "Chile Verde", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-21-47", date: "2026-11-21", product: "Tomate", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-21-46", date: "2026-11-21", product: "Cebolla Blanca", amount: 2.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-21-45", date: "2026-11-21", product: "Tomate", amount: 2.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-21-44", date: "2026-11-21", product: "Cebolla Morada", amount: 2.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-21-43", date: "2026-11-21", product: "Rábanos", amount: 2.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-21-42", date: "2026-11-21", product: "Aguacates", amount: 2.00, category: "Frutas", method: "Efectivo" },
-          { id: "s-21-41", date: "2026-11-21", product: "Tomate", amount: 2.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-21-40", date: "2026-11-21", product: "Pepino", amount: 2.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-21-39", date: "2026-11-21", product: "Guisquil", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-21-38", date: "2026-11-21", product: "Limones", amount: 0.75, category: "Frutas", method: "Efectivo" },
-          { id: "s-21-37", date: "2026-11-21", product: "Rábanos", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-21-36", date: "2026-11-21", product: "Aguacates", amount: 2.00, category: "Frutas", method: "Efectivo" },
-          { id: "s-21-35", date: "2026-11-21", product: "Chile Verde", amount: 2.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-21-34", date: "2026-11-21", product: "Pepino", amount: 2.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-21-33", date: "2026-11-21", product: "Guisquil", amount: 2.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-21-32", date: "2026-11-21", product: "Cebolla Morada", amount: 2.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-21-31", date: "2026-11-21", product: "Tomate", amount: 2.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-21-30", date: "2026-11-21", product: "Cebolla Blanca", amount: 2.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-21-29", date: "2026-11-21", product: "Tomate", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-21-28", date: "2026-11-21", product: "Guisquil", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-21-27", date: "2026-11-21", product: "Rábanos", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-21-26", date: "2026-11-21", product: "Cebolla Morada", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-21-25", date: "2026-11-21", product: "Chile Verde", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-21-24", date: "2026-11-21", product: "Pepino", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-21-23", date: "2026-11-21", product: "Tomate", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-21-22", date: "2026-11-21", product: "Cebolla Morada", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-21-21", date: "2026-11-21", product: "Jalapeños", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-21-20", date: "2026-11-21", product: "Chile Verde", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-21-19", date: "2026-11-21", product: "Rábanos", amount: 0.50, category: "Verduras", method: "Efectivo" },
-          { id: "s-21-18", date: "2026-11-21", product: "Aguacates", amount: 1.00, category: "Frutas", method: "Efectivo" },
-          { id: "s-21-17", date: "2026-11-21", product: "Guisquil", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-21-16", date: "2026-11-21", product: "Tomate", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-21-15", date: "2026-11-21", product: "Chile Verde", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-21-14", date: "2026-11-21", product: "Aguacates", amount: 1.00, category: "Frutas", method: "Efectivo" },
-          { id: "s-21-13", date: "2026-11-21", product: "Cebolla Blanca", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-21-12", date: "2026-11-21", product: "Pepino", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-21-11", date: "2026-11-21", product: "Guisquil", amount: 2.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-21-10", date: "2026-11-21", product: "Tomate", amount: 2.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-21-9", date: "2026-11-21", product: "Cebolla Morada", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-21-8", date: "2026-11-21", product: "Rábanos", amount: 0.50, category: "Verduras", method: "Efectivo" },
-          { id: "s-21-7", date: "2026-11-21", product: "Cebolla Blanca", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-21-6", date: "2026-11-21", product: "Chile Verde", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-21-5", date: "2026-11-21", product: "Guisquil", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-21-4", date: "2026-11-21", product: "Tomate", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-21-3", date: "2026-11-21", product: "Jalapeños", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-21-2", date: "2026-11-21", product: "Chile Verde", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-21-1", date: "2026-11-21", product: "Cebolla Blanca", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          // 2026-11-20
-          { id: "s-20-49", date: "2026-11-20", product: "Cebolla Morada", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-20-48", date: "2026-11-20", product: "Cebolla Blanca", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-20-47", date: "2026-11-20", product: "Jalapeños", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-20-46", date: "2026-11-20", product: "Chile Verde", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-20-45", date: "2026-11-20", product: "Rábanos", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-20-44", date: "2026-11-20", product: "Aguacates", amount: 1.00, category: "Frutas", method: "Efectivo" },
-          { id: "s-20-43", date: "2026-11-20", product: "Pepino", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-20-42", date: "2026-11-20", product: "Guisquil", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-20-41", date: "2026-11-20", product: "Tomate", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-20-40", date: "2026-11-20", product: "Cebolla Morada", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-20-39", date: "2026-11-20", product: "Aguacates", amount: 1.00, category: "Frutas", method: "Efectivo" },
-          { id: "s-20-38", date: "2026-11-20", product: "Tomate", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-20-37", date: "2026-11-20", product: "Rábanos", amount: 0.50, category: "Verduras", method: "Efectivo" },
-          { id: "s-20-36", date: "2026-11-20", product: "Chile Verde", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-20-35", date: "2026-11-20", product: "Tomate", amount: 2.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-20-34", date: "2026-11-20", product: "Rábanos", amount: 0.50, category: "Verduras", method: "Efectivo" },
-          { id: "s-20-33", date: "2026-11-20", product: "Cebolla", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-20-32", date: "2026-11-20", product: "Tomate", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-20-31", date: "2026-11-20", product: "Aguacates", amount: 1.00, category: "Frutas", method: "Efectivo" },
-          { id: "s-20-30", date: "2026-11-20", product: "Tomate", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-20-29", date: "2026-11-20", product: "Rábanos", amount: 0.50, category: "Verduras", method: "Efectivo" },
-          { id: "s-20-28", date: "2026-11-20", product: "Chile Verde", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-20-27", date: "2026-11-20", product: "Tomate", amount: 2.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-20-26", date: "2026-11-20", product: "Rábanos", amount: 0.50, category: "Verduras", method: "Efectivo" },
-          { id: "s-20-25", date: "2026-11-20", product: "Pepino", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-20-24", date: "2026-11-20", product: "Tomate", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-20-23", date: "2026-11-20", product: "Aguacates", amount: 1.00, category: "Frutas", method: "Efectivo" },
-          { id: "s-20-22", date: "2026-11-20", product: "Cebolla Blanca", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-20-21", date: "2026-11-20", product: "Guisquil", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-20-20", date: "2026-11-20", product: "Tomate", amount: 2.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-20-19", date: "2026-11-20", product: "Chile Verde", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-20-18", date: "2026-11-20", product: "Aguacates", amount: 2.00, category: "Frutas", method: "Efectivo" },
-          { id: "s-20-17", date: "2026-11-20", product: "Tomate", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-20-16", date: "2026-11-20", product: "Guisquil", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-20-15", date: "2026-11-20", product: "Tomate", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-20-14", date: "2026-11-20", product: "Chile Verde", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-20-13", date: "2026-11-20", product: "Guisquil", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-20-12", date: "2026-11-20", product: "Tomate", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-20-11", date: "2026-11-20", product: "Chile Verde", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-20-10", date: "2026-11-20", product: "Cebolla Morada", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-20-9", date: "2026-11-20", product: "Cebolla Blanca", amount: 2.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-20-8", date: "2026-11-20", product: "Tomate", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-20-7", date: "2026-11-20", product: "Guisquil", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-20-6", date: "2026-11-20", product: "Rábanos", amount: 0.50, category: "Verduras", method: "Efectivo" },
-          { id: "s-20-5", date: "2026-11-20", product: "Aguacates", amount: 2.00, category: "Frutas", method: "Efectivo" },
-          { id: "s-20-4", date: "2026-11-20", product: "Chile Verde", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-20-3", date: "2026-11-20", product: "Cebolla Blanca", amount: 2.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-20-2", date: "2026-11-20", product: "Tomate", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-20-1", date: "2026-11-20", product: "Rábanos", amount: 0.50, category: "Verduras", method: "Efectivo" },
-          // 2026-11-19
-          { id: "s-19-11", date: "2026-11-19", product: "Rábanos", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-19-10", date: "2026-11-19", product: "Pepino", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-19-9", date: "2026-11-19", product: "Guisquil", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-19-8", date: "2026-11-19", product: "Tomate", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-19-7", date: "2026-11-19", product: "Cebolla Morada", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-19-6", date: "2026-11-19", product: "Tomate", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-19-5", date: "2026-11-19", product: "Tomate", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-19-4", date: "2026-11-19", product: "Zanahoria", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-19-3", date: "2026-11-19", product: "Cebolla Blanca", amount: 2.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-19-2", date: "2026-11-19", product: "Zanahoria", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-19-1", date: "2026-11-19", product: "Cebolla Blanca", amount: 2.00, category: "Verduras", method: "Efectivo" },
-          // 2026-11-18
-          { id: "s-18-20", date: "2026-11-18", product: "Cebolla Blanca", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-18-19", date: "2026-11-18", product: "Tomate", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-18-18", date: "2026-11-18", product: "Chile Verde", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-18-17", date: "2026-11-18", product: "Zanahoria", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-18-16", date: "2026-11-18", product: "Cebolla Morada", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-18-15", date: "2026-11-18", product: "Cebolla Morada", amount: 3.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-18-14", date: "2026-11-18", product: "Tomate", amount: 2.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-18-13", date: "2026-11-18", product: "Zanahoria", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-18-12", date: "2026-11-18", product: "Guisquil", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-18-11", date: "2026-11-18", product: "Jalapeños", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-18-10", date: "2026-11-18", product: "Cebolla Blanca", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-18-9", date: "2026-11-18", product: "Tomate", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-18-8", date: "2026-11-18", product: "Tomate", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-18-7", date: "2026-11-18", product: "Chile Verde", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-18-6", date: "2026-11-18", product: "Cebolla Blanca", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-18-5", date: "2026-11-18", product: "Tomate", amount: 2.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-18-4", date: "2026-11-18", product: "Guisquil", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-18-3", date: "2026-11-18", product: "Cebolla Morada", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-18-2", date: "2026-11-18", product: "Tomate", amount: 1.00, category: "Verduras", method: "Efectivo" },
-          { id: "s-18-1", date: "2026-11-18", product: "Jalapeños", amount: 1.00, category: "Verduras", method: "Efectivo" }
-        ],
-        expenses: [
-          { id: "e-1", date: "2026-11-23", description: "100 bolsa mini, 100 bolsa #2, 100 bolsa #3, 1 bolsa 1/2 jardín", amount: 10.18, type: "Insumos", method: "Efectivo" },
-          { id: "e-2", date: "2026-11-26", description: "10 páginas blancas", amount: 0.50, type: "Papelería / Insumos", method: "Efectivo" }
-        ]
-      };
+    function mergeHistoricalRows(seedRows, incomingRows, signature) {
+      const usedSeed = new Set();
+      const extras = [];
+      (Array.isArray(incomingRows) ? incomingRows : []).forEach(row => {
+        const sig = signature(row);
+        const matchIndex = seedRows.findIndex((seed, index) => !usedSeed.has(index) && signature(seed) === sig);
+        if (matchIndex >= 0) { usedSeed.add(matchIndex); return; }
+        extras.push(row);
+      });
+      const seenIds = new Set(seedRows.map(row => String(row.id)));
+      return seedRows.concat(extras.filter(row => {
+        const id = String(row.id || '');
+        if (id && seenIds.has(id)) return false;
+        if (id) seenIds.add(id);
+        return true;
+      }));
     }
 
-    const seedData = () => {
-      const ledger = libretaLedger();
-      return {
-        openingCash: ledger.openingCash,
-        products: Object.entries(CATALOG_META).map(([name, meta], idx) => ({
-          id: 101 + idx,
-          name: name.replace(/(^|\s)(\p{L})/gu, (m, sp, c) => sp + c.toLocaleUpperCase("es")),
-          category: meta.category,
-          unitPrice: meta.unitPrice,
-          promoQty: meta.promoQty,
-          promoPrice: meta.promoPrice,
-          salePrice: meta.promoPrice,
-          promoLabel: meta.promoLabel,
-          badge: meta.badge,
-          image: meta.image,
-          outOfStock: false
-        })),
-        weeklyPayments: ledger.weeklyPayments,
-        sales: ledger.sales,
-        expenses: ledger.expenses,
-        orders: [],
-        ledgerVersion: LEDGER_VERSION
-      };
-    };
+    const saleSignature = s => [s.date, s.time || '', s.product, s.category, s.method, Number(s.amount).toFixed(2), s.notes || ''].join('|');
+    const expenseSignature = g => [g.date, g.time || '', g.description, g.type, g.method, Number(g.amount).toFixed(2), g.notes || ''].join('|');
 
-    const isLedgerDate = d => d >= LEDGER_FROM && d <= LEDGER_TO;
+    const seedData = () => ({
+      openingCash: INITIAL_OPENING_CASH,
+      historyImportVersion: HISTORY_IMPORT_VERSION,
+      products: Object.entries(CATALOG_META).map(([name, meta], idx) => ({
+        id: 101 + idx,
+        name: name.replace(/\b\p{L}/gu, c => c.toLocaleUpperCase("es")),
+        category: meta.category,
+        unitPrice: meta.unitPrice,
+        promoQty: meta.promoQty,
+        promoPrice: meta.promoPrice,
+        salePrice: meta.promoPrice,
+        promoLabel: meta.promoLabel,
+        badge: meta.badge,
+        image: meta.image,
+        outOfStock: false
+      })),
+      weeklyPayments: [
+        { id: 501, concept: "Alquiler / Cuota de puesto semanal", amount: 25.00, payDay: "Domingo", method: "Efectivo", paid: true, paidDate: "2026-11-21" },
+        { id: 502, concept: "Transporte / Flete semanal", amount: 15.00, payDay: "Miércoles", method: "Efectivo", paid: false, paidDate: "" }
+      ],
+      sales: HISTORICAL_SALES.map(row => ({ ...row })),
+      expenses: HISTORICAL_EXPENSES.map(row => ({ ...row })),
+      orders: []
+    });
 
-    // Reemplaza SOLO lo registrado entre el 18 y el 30 de noviembre por la libreta;
-    // las ventas/gastos posteriores (POS, pedidos confirmados) se conservan.
-    function applyLedgerMigration(data) {
-      if (data.ledgerVersion === LEDGER_VERSION) return data;
-      const ledger = libretaLedger();
-      const keepWeekly = data.weeklyPayments.filter(w =>
-        !LEGACY_WEEKLY_IDS.includes(Number(w.id)) && String(w.id) !== String(ledger.weeklyPayments[0].id)
-      );
-      return {
-        ...data,
-        openingCash: ledger.openingCash,
-        weeklyPayments: [...ledger.weeklyPayments, ...keepWeekly],
-        sales: [
-          ...data.sales.filter(s => s.date > LEDGER_TO),
-          ...ledger.sales,
-          ...data.sales.filter(s => s.date < LEDGER_FROM)
-        ],
-        expenses: [
-          ...data.expenses.filter(g => g.date > LEDGER_TO),
-          ...ledger.expenses,
-          ...data.expenses.filter(g => g.date < LEDGER_FROM)
-        ],
-        ledgerVersion: LEDGER_VERSION
-      };
-    }
-
-    const normalizeDB = (raw, options = {}) => {
-      const migrate = options.migrate !== false;
+    const normalizeDB = (raw) => {
       const base = seedData();
       if (!raw || typeof raw !== "object") return base;
 
-      const { inventory: legacyInventory, ...rest } = raw;
       const sourceList = Array.isArray(raw.products)
         ? raw.products
-        : Array.isArray(legacyInventory)
-          ? legacyInventory
+        : Array.isArray(raw.inventory)
+          ? raw.inventory
           : [];
 
       // Deduplicar sourceList por nombre normalizado
@@ -1252,45 +840,37 @@
           };
         });
 
-      // Si el arreglo existe (aunque esté vacío) se respeta: borrar todo no "revive" datos de ejemplo.
-      const cleanSales = (Array.isArray(raw.sales) ? raw.sales : base.sales)
-        .filter(s => s && typeof s.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s.date.trim()))
-        .map(s => ({
-          id: s.id || (crypto.randomUUID?.() || String(Date.now() + Math.random())),
-          date: s.date.trim(),
-          product: String(s.product || "Venta").trim(),
-          amount: Number(s.amount || 0),
-          category: s.category || "Verduras",
-          method: s.method || "Efectivo"
+      const normalizedIncomingSales = (Array.isArray(raw.sales) ? raw.sales : [])
+        .filter(s => s && !["s-18-1", "s-18-2"].includes(String(s.id || "")) && typeof s.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s.date.trim()))
+        .map((s, index) => ({
+          id: s.id || `legacy-sale-${s.date}-${index}`,
+          date: s.date.trim(), time: s.time || "",
+          product: String(s.product || "Venta").trim(), amount: Number(s.amount || 0),
+          category: s.category || "Verduras", method: s.method || "Efectivo", notes: s.notes || ""
         }));
+      const cleanSales = mergeHistoricalRows(HISTORICAL_SALES, normalizedIncomingSales, saleSignature);
 
-      const cleanExpenses = (Array.isArray(raw.expenses) ? raw.expenses : base.expenses)
-        .filter(g => g && typeof g.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(g.date.trim()))
-        .map(g => ({
-          id: g.id || (crypto.randomUUID?.() || String(Date.now() + Math.random())),
-          date: g.date.trim(),
-          description: String(g.description || "Gasto").trim(),
-          amount: Number(g.amount || 0),
-          type: g.type || "Insumos",
-          method: g.method || "Efectivo"
+      const normalizedIncomingExpenses = (Array.isArray(raw.expenses) ? raw.expenses : [])
+        .filter(g => g && String(g.id || "") !== "e-1" && typeof g.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(g.date.trim()))
+        .map((g, index) => ({
+          id: g.id || `legacy-expense-${g.date}-${index}`,
+          date: g.date.trim(), time: g.time || "",
+          description: String(g.description || "Gasto").trim(), amount: Number(g.amount || 0),
+          type: g.type || "Insumos", method: g.method || "Efectivo", notes: g.notes || ""
         }));
+      const cleanExpenses = mergeHistoricalRows(HISTORICAL_EXPENSES, normalizedIncomingExpenses, expenseSignature);
 
       const cleanOrders = Array.isArray(raw.orders) ? raw.orders : [];
-      const hasOpening = raw.openingCash !== null && raw.openingCash !== undefined && raw.openingCash !== "" && Number.isFinite(Number(raw.openingCash));
 
-      const normalized = {
-        ...rest,
-        openingCash: hasOpening ? Number(raw.openingCash) : base.openingCash,
+      return {
+        openingCash: raw.historyImportVersion === HISTORY_IMPORT_VERSION && Number.isFinite(Number(raw.openingCash)) ? Number(raw.openingCash) : INITIAL_OPENING_CASH,
+        historyImportVersion: HISTORY_IMPORT_VERSION,
         products: [...prods, ...extraProds],
-        weeklyPayments: Array.isArray(raw.weeklyPayments) ? raw.weeklyPayments : base.weeklyPayments,
+        weeklyPayments: Array.isArray(raw.weeklyPayments) && raw.weeklyPayments.length ? raw.weeklyPayments : base.weeklyPayments,
         sales: cleanSales,
         expenses: cleanExpenses,
-        orders: cleanOrders,
-        ledgerVersion: raw.ledgerVersion
+        orders: cleanOrders
       };
-
-      if (!migrate) return { ...normalized, ledgerVersion: raw.ledgerVersion || LEDGER_VERSION };
-      return applyLedgerMigration(normalized);
     };
 
     let db = (() => {
@@ -1309,154 +889,69 @@
     let toastTimer = null;
     let activeDayTracker = todayISO();
 
-    // ---- Sincronización con Supabase (misma fila que usa index.html) ----
-    const SYNC_COLLECTIONS = ["sales", "expenses", "orders", "weeklyPayments"];
-    const knownIds = { sales: new Set(), expenses: new Set(), orders: new Set(), weeklyPayments: new Set() };
-    let cloudSyncChain = Promise.resolve();
-    let isRefreshingCloud = false;
-
-    function rememberKnownIds() {
-      SYNC_COLLECTIONS.forEach(key => {
-        knownIds[key] = new Set((Array.isArray(db[key]) ? db[key] : []).map(x => String(x.id)));
-      });
-    }
-    rememberKnownIds();
-
-    function persistLocal() {
+    const DIRTY_KEY = `${STORAGE_KEY}:pending-sync`;
+    let cloudSyncRunning = false;
+    async function syncToCloud() {
+      if (!supabaseClient || !navigator.onLine) return false;
+      if (cloudSyncRunning) { localStorage.setItem(DIRTY_KEY, "1"); return false; }
+      cloudSyncRunning = true;
+      let retryLatest = false;
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+        const snapshot = JSON.parse(JSON.stringify(db));
+        const { error } = await supabaseClient.from("store_control").upsert({
+          id: CLOUD_ROW_ID, data: snapshot, updated_at: new Date().toISOString()
+        });
+        if (!error) {
+          const latest = localStorage.getItem(STORAGE_KEY);
+          if (latest === JSON.stringify(snapshot)) localStorage.removeItem(DIRTY_KEY);
+          else { localStorage.setItem(DIRTY_KEY, "1"); retryLatest = true; }
+          return true;
+        }
       } catch {}
-    }
-
-    // Trae a la copia local lo que se creó en la nube desde la última sincronización
-    // (pedidos de la tienda, ventas del POS de index.html) sin resucitar lo borrado aquí.
-    function mergeRemoteAdditions(remote) {
-      const result = { changed: false, newOrders: 0, newSales: 0 };
-      if (!remote || typeof remote !== "object") return result;
-      SYNC_COLLECTIONS.forEach(key => {
-        if (!Array.isArray(remote[key])) return;
-        const localIds = new Set(db[key].map(x => String(x.id)));
-        const incoming = remote[key].filter(x =>
-          x && x.id !== undefined && x.id !== null &&
-          !localIds.has(String(x.id)) && !knownIds[key].has(String(x.id))
-        );
-        if (!incoming.length) return;
-        incoming.forEach(x => knownIds[key].add(String(x.id)));
-        db[key] = key === "sales"
-          ? [...incoming.filter(s => typeof s.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s.date.trim())).map(s => ({
-              id: s.id,
-              date: s.date.trim(),
-              product: String(s.product || "Venta").trim(),
-              amount: Number(s.amount || 0),
-              category: s.category || "Verduras",
-              method: s.method || "Efectivo"
-            })), ...db[key]]
-          : [...incoming, ...db[key]];
-        result.changed = true;
-        if (key === "orders") result.newOrders += incoming.length;
-        if (key === "sales") result.newSales += incoming.length;
-      });
-      return result;
-    }
-
-    async function readCloudRow() {
-      if (!supabaseClient) return { ok: false, data: null };
-      try {
-        const { data, error } = await supabaseClient
-          .from("store_control")
-          .select("data")
-          .eq("id", CLOUD_ROW_ID)
-          .maybeSingle();
-        if (error) return { ok: false, data: null };
-        return { ok: true, data: data?.data || null };
-      } catch {
-        return { ok: false, data: null };
+      finally {
+        cloudSyncRunning = false;
+        if (retryLatest) Promise.resolve().then(() => syncToCloud());
       }
-    }
-
-    function syncToCloud() {
-      if (!supabaseClient) return Promise.resolve();
-      cloudSyncChain = cloudSyncChain.then(async () => {
-        try {
-          const remote = await readCloudRow();
-          if (!remote.ok) return; // sin lectura confiable no se pisa la nube; queda guardado local
-          if (remote.data) {
-            const merged = mergeRemoteAdditions(remote.data);
-            if (merged.changed) {
-              persistLocal();
-              render();
-              if (merged.newOrders > 0) {
-                showToast(`Llegó ${merged.newOrders === 1 ? "1 pedido nuevo" : `${merged.newOrders} pedidos nuevos`} desde la tienda.`);
-              }
-            }
-          }
-          const { error } = await supabaseClient
-            .from("store_control")
-            .upsert({
-              id: CLOUD_ROW_ID,
-              data: db,
-              updated_at: new Date().toISOString()
-            });
-          if (!error) rememberKnownIds();
-        } catch {}
-      });
-      return cloudSyncChain;
+      localStorage.setItem(DIRTY_KEY, "1");
+      return false;
     }
 
     const saveDB = () => {
-      persistLocal();
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); } catch {}
+      localStorage.setItem(DIRTY_KEY, "1");
       syncToCloud();
     };
 
+    window.addEventListener("online", () => { if (localStorage.getItem(DIRTY_KEY)) syncToCloud(); });
+
     async function loadFromCloudAndRender() {
       if (supabaseClient) {
-        const remote = await readCloudRow();
-        if (remote.ok && remote.data) {
-          const needsPush = remote.data.ledgerVersion !== LEDGER_VERSION;
-          SYNC_COLLECTIONS.forEach(key => {
-            knownIds[key] = new Set((Array.isArray(remote.data[key]) ? remote.data[key] : []).map(x => String(x.id)));
-          });
-          db = normalizeDB(remote.data);
-          persistLocal();
-          if (needsPush) await syncToCloud();
-        } else if (remote.ok) {
-          await syncToCloud();
-        }
+        try {
+          const { data, error } = await supabaseClient
+            .from("store_control")
+            .select("data")
+            .eq("id", CLOUD_ROW_ID)
+            .maybeSingle();
+
+          if (!error && data?.data) {
+            const localRaw = (() => { try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "null"); } catch { return null; } })();
+            const cloudDB = normalizeDB(data.data);
+            const localDB = localRaw ? normalizeDB(localRaw) : seedData();
+            db = normalizeDB({ ...cloudDB,
+              sales: mergeHistoricalRows(cloudDB.sales, localDB.sales, saleSignature),
+              expenses: mergeHistoricalRows(cloudDB.expenses, localDB.expenses, expenseSignature),
+              orders: [...(cloudDB.orders || []), ...(localDB.orders || []).filter(o => !(cloudDB.orders || []).some(c => c.id === o.id))]
+            });
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+            localStorage.setItem(DIRTY_KEY, "1");
+            await syncToCloud();
+          } else if (!error && !data) {
+            await syncToCloud();
+          }
+        } catch {}
       }
       render();
     }
-
-    async function refreshFromCloud() {
-      const app = document.getElementById("appScreen");
-      if (!supabaseClient || isRefreshingCloud || !app || app.classList.contains("hidden")) return;
-      isRefreshingCloud = true;
-      try {
-        await cloudSyncChain;
-        const remote = await readCloudRow();
-        if (!remote.ok || !remote.data) return;
-        const merged = mergeRemoteAdditions(remote.data);
-        if (merged.changed) {
-          persistLocal();
-          render();
-          showToast(
-            merged.newOrders > 0
-              ? `Llegó ${merged.newOrders === 1 ? "1 pedido nuevo" : `${merged.newOrders} pedidos nuevos`} desde la tienda.`
-              : "Datos actualizados desde la nube."
-          );
-        }
-      } finally {
-        isRefreshingCloud = false;
-      }
-    }
-
-    setInterval(refreshFromCloud, 20000);
-    document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible") refreshFromCloud();
-    });
-    window.addEventListener("online", () => {
-      const app = document.getElementById("appScreen");
-      if (app && !app.classList.contains("hidden")) syncToCloud();
-    });
 
     function checkMidnightRollover() {
       const nowDay = todayISO();
@@ -1501,12 +996,38 @@
       if (el) el.classList.add("hidden");
     }
 
+    async function enterAdminApp() {
+      document.getElementById("authScreen").classList.add("hidden");
+      document.getElementById("appScreen").classList.remove("hidden");
+      document.getElementById("saleDate").value = todayISO();
+      document.getElementById("expDt").value = todayISO();
+      await loadFromCloudAndRender();
+    }
+
+    document.addEventListener("DOMContentLoaded", async () => {
+      if (!supabaseClient) return;
+      try {
+        const { data } = await supabaseClient.auth.getSession();
+        if (data?.session) await enterAdminApp();
+      } catch {}
+    });
+
     async function handleLogin(e) {
       e.preventDefault();
       const email = document.getElementById("loginEmail").value.trim();
       const password = document.getElementById("loginPass").value;
       const errorEl = document.getElementById("loginError");
       const btnEl = document.getElementById("loginBtn");
+
+      if (!navigator.onLine && supabaseClient) {
+        try {
+          const { data } = await supabaseClient.auth.getSession();
+          if (data?.session) { errorEl.classList.add("hidden"); await enterAdminApp(); return; }
+        } catch {}
+        errorEl.textContent = "Para iniciar sesión por primera vez necesitas conexión a internet. Después podrás trabajar sin conexión con esta sesión guardada.";
+        errorEl.classList.remove("hidden");
+        return;
+      }
 
       if (!supabaseClient) {
         errorEl.textContent = "Configura Supabase para iniciar sesión.";
@@ -1529,11 +1050,7 @@
       }
 
       errorEl.classList.add("hidden");
-      document.getElementById("authScreen").classList.add("hidden");
-      document.getElementById("appScreen").classList.remove("hidden");
-      document.getElementById("saleDate").value = todayISO();
-      document.getElementById("expDt").value = todayISO();
-      await loadFromCloudAndRender();
+      await enterAdminApp();
     }
 
     async function logout() {
@@ -1841,7 +1358,7 @@
       const val = prompt("Efectivo inicial de caja ($):", Number(db.openingCash || 0).toFixed(2));
       if (val === null) return;
       const n = parseFloat(val);
-      if (Number.isFinite(n)) {
+      if (!isNaN(n) && n >= 0) {
         db.openingCash = n;
         saveDB();
         render();
@@ -2015,7 +1532,7 @@
             alert("Archivo JSON no válido.");
             return;
           }
-          db = normalizeDB(parsed, { migrate: false });
+          db = normalizeDB(parsed);
           selectedDay = "ALL";
           saveDB();
           render();
@@ -2043,23 +1560,12 @@
       select.value = selectedDay;
     }
 
-    // Agrupa "Tomate (Unitario)", "Tomate (10 x $1.00) — Cliente" y "Tomate" bajo el mismo producto.
-    function baseProductName(rawName) {
-      const clean = String(rawName || "Venta")
-        .replace(/\s+—\s+.*$/, "")
-        .replace(/\s*\([^)]*\)\s*$/, "")
-        .trim() || "Venta";
-      const key = clean.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-      const match = db.products.find(p => p.name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "") === key);
-      return match ? match.name : clean;
-    }
-
     function syncProductSuggestions() {
       const dl = document.getElementById("productSuggestions");
       if (!dl) return;
       const names = [...new Set([
         ...db.products.map(x => x.name),
-        ...db.sales.map(x => baseProductName(x.product))
+        ...db.sales.map(x => x.product)
       ])];
       dl.innerHTML = names.map(n => `<option value="${escapeHTML(n)}"></option>`).join("");
     }
@@ -2292,10 +1798,9 @@
 
       const agg = {};
       scopedSales.forEach(s => {
-        const productKey = baseProductName(s.product);
-        if (!agg[productKey]) agg[productKey] = { amount: 0, count: 0 };
-        agg[productKey].amount += Number(s.amount);
-        agg[productKey].count += 1;
+        if (!agg[s.product]) agg[s.product] = { amount: 0, count: 0 };
+        agg[s.product].amount += Number(s.amount);
+        agg[s.product].count += 1;
       });
 
       const desc = Object.entries(agg).sort((a, b) => b[1].amount - a[1].amount);
@@ -2365,6 +1870,10 @@
           </div>
         `).join("")
         : `<p class="py-4 text-slate-400">Sin gastos en este filtro.</p>`;
+    }
+
+    if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+      window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
     }
   </script>
 </body>

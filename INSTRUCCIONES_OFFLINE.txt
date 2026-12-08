@@ -1,0 +1,31 @@
+FRUTAS Y VERDURAS MANCÍA — ENTREGA OFFLINE
+
+Archivos: index.html, dashboard.html y sw.js. Mantén la carpeta img_fyvm junto a ellos.
+
+INSTALACIÓN
+1. Sube los tres archivos a la misma carpeta del hosting HTTPS (no abras con file://).
+2. Abre index.html una vez con internet y espera a que cargue el catálogo.
+3. Abre dashboard.html con internet e inicia sesión al menos una vez. La sesión queda guardada por Supabase en ese navegador.
+4. Instala la aplicación desde el menú del navegador (“Instalar aplicación” o “Agregar a pantalla de inicio”).
+5. Después puede operar sin internet en ese mismo navegador/dispositivo. Al volver la conexión, los cambios pendientes se envían a Supabase.
+
+IMPORTANTE
+- IndexedDB/localStorage del navegador conserva los datos locales; no borres los datos del sitio ni uses modo incógnito.
+- Otro navegador/dispositivo no comparte automáticamente el almacenamiento local. Debe conectarse a internet para descargar/sincronizar antes de trabajar sin conexión.
+- La primera autenticación administrativa requiere internet. Sin conexión solo se permite reabrir una sesión Supabase previamente iniciada en ese navegador.
+- El envío de pedidos por WhatsApp necesita internet. La aplicación sí puede guardar los datos locales sin conexión.
+- No es posible probar el acceso real a Supabase desde aquí; verifica permisos RLS de store_control y que el usuario administrador pueda leer/escribir la fila.
+
+IMPORTACIÓN HISTÓRICA
+El código incluye los 503 movimientos de venta y 3 salidas proporcionados, con IDs históricos estables. En la primera carga/migración, openingCash queda en -572.12 para que el efectivo físico calculado sea $57.00 con ese historial. A partir de ahí el campo sigue siendo editable y el cálculo sigue siendo dinámico.
+
+CONSOLa PARA PUBLICAR LA COPIA LOCAL EN SUPABASE
+Después de iniciar sesión como administrador y tener la aplicación abierta, ejecuta en la consola del navegador:
+
+const db = JSON.parse(localStorage.getItem('biz_control_total_v7'));
+const { error } = await supabaseClient.from('store_control').upsert({
+  id: 'frutas_y_verduras_mancia_v1', data: db, updated_at: new Date().toISOString()
+});
+if (error) throw error; console.log('Datos publicados en Supabase');
+
+El cliente de consola puede no compartir la sesión autenticada de la aplicación; si devuelve error de permisos, usa el flujo normal de sincronización desde dashboard.html en línea.
