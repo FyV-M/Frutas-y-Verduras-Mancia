@@ -275,7 +275,7 @@
               type="password"
               id="localPosPasswordInput"
               required
-              autocomplete="current-password"
+              autocomplete="new-password"
               placeholder="Ingrese contraseña"
               class="w-full min-h-[46px] px-4 py-3 rounded-2xl border-2 border-stone-300 bg-stone-50 text-stone-900 font-extrabold text-sm focus:outline-none focus:border-emerald-700 focus:bg-white"
             />
@@ -659,14 +659,10 @@
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
-          const normalized = normalizeDB(JSON.parse(raw));
-          saveStoreDB(normalized);
-          return normalized;
+          return normalizeDB(JSON.parse(raw));
         }
       } catch (e) {}
-      const fresh = makeInitialDB();
-      saveStoreDB(fresh);
-      return fresh;
+      return makeInitialDB();
     }
 
     const DIRTY_KEY = `${STORAGE_KEY}:pending-sync`;
@@ -726,19 +722,15 @@
         if (!error && data?.data) {
           const cloudDB = normalizeDB(data.data);
           const localDB = loadStoreDB();
-          const normalized = normalizeDB({ ...cloudDB,
+          return normalizeDB({
+            ...cloudDB,
             sales: mergeHistoricalRows(cloudDB.sales, localDB.sales, saleSignature),
             expenses: mergeHistoricalRows(cloudDB.expenses, localDB.expenses, expenseSignature),
             orders: [...(cloudDB.orders || []), ...(localDB.orders || []).filter(o => !(cloudDB.orders || []).some(c => c.id === o.id))]
           });
-          saveStoreDB(normalized);
-          if (localStorage.getItem(DIRTY_KEY) || !data.data.historyImportVersion) await syncStoreDBToCloud(normalized);
-          return normalized;
         }
         if (!error && !data) {
-          const localDB = loadStoreDB();
-          await syncStoreDBToCloud(localDB);
-          return localDB;
+          return loadStoreDB();
         }
       } catch (e) {}
       return loadStoreDB();
@@ -763,7 +755,10 @@
           renderLocalPos();
         }
       }, 30000);
-      await fetchCloudStoreDB();
+      const cloudDB = await fetchCloudStoreDB();
+      if (cloudDB && localStorage.getItem(STORAGE_KEY)) {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(cloudDB)); } catch (e) {}
+      }
       renderProducts();
       renderLocalPos();
     });
@@ -777,10 +772,7 @@
     });
 
     function requestLocalPosAccess() {
-      if (isLocalPosUnlocked) {
-        toggleLocalPos(true);
-        return;
-      }
+      isLocalPosUnlocked = false;
       lastFocusedElement = document.activeElement;
       document.getElementById("localPosAuthError").classList.add("hidden");
       document.getElementById("localPosPasswordInput").value = "";
@@ -821,8 +813,12 @@
       }
       if (open) lastFocusedElement = document.activeElement;
       document.getElementById("localPosDrawer").classList.toggle("hidden", !open);
-      if (open) renderLocalPos();
-      else if (lastFocusedElement && typeof lastFocusedElement.focus === "function") lastFocusedElement.focus();
+      if (open) {
+        renderLocalPos();
+      } else {
+        isLocalPosUnlocked = false;
+        if (lastFocusedElement && typeof lastFocusedElement.focus === "function") lastFocusedElement.focus();
+      }
     }
 
     function getEmoji(name = "") {
