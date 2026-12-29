@@ -637,7 +637,7 @@
         });
 
       return {
-        openingCash: parsed.historyImportVersion === HISTORY_IMPORT_VERSION && Number.isFinite(Number(parsed.openingCash)) ? Number(parsed.openingCash) : INITIAL_OPENING_CASH,
+        openingCash: Number.isFinite(Number(parsed.openingCash)) ? Number(parsed.openingCash) : INITIAL_OPENING_CASH,
         historyImportVersion: HISTORY_IMPORT_VERSION,
         inventory: [...inventory, ...extras],
         weeklyPayments: Array.isArray(parsed.weeklyPayments) ? parsed.weeklyPayments : base.weeklyPayments,
@@ -677,10 +677,33 @@
     async function syncStoreDBToCloud(db) {
       if (!supabaseClient || !navigator.onLine) return { ok: false };
       try {
+        let payload = normalizeDB(db);
+        const { data: latestRow, error: readError } = await supabaseClient
+          .from("store_control")
+          .select("data")
+          .eq("id", CLOUD_ROW_ID)
+          .maybeSingle();
+
+        if (!readError && latestRow?.data) {
+          const cloudDB = normalizeDB(latestRow.data);
+          payload = normalizeDB({
+            ...cloudDB,
+            ...payload,
+            openingCash: Number.isFinite(Number(payload.openingCash)) ? Number(payload.openingCash) : cloudDB.openingCash,
+            sales: mergeHistoricalRows(cloudDB.sales, payload.sales, saleSignature),
+            expenses: mergeHistoricalRows(cloudDB.expenses, payload.expenses, expenseSignature),
+            orders: [...(cloudDB.orders || []), ...(payload.orders || []).filter(o => !(cloudDB.orders || []).some(c => c.id === o.id))]
+          });
+        }
+
         const { error } = await supabaseClient.from("store_control").upsert({
-          id: CLOUD_ROW_ID, data: db, updated_at: new Date().toISOString()
+          id: CLOUD_ROW_ID, data: payload, updated_at: new Date().toISOString()
         });
-        if (!error) { localStorage.removeItem(DIRTY_KEY); return { ok: true }; }
+        if (!error) {
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(payload)); } catch (e) {}
+          localStorage.removeItem(DIRTY_KEY);
+          return { ok: true };
+        }
         return { ok: false };
       } catch { return { ok: false }; }
     }
@@ -725,6 +748,7 @@
     let currentCategory = "todos";
     let isLocalPosUnlocked = false;
     let activeLocalDay = todaySV();
+    let lastFocusedElement = null;
 
     document.addEventListener("DOMContentLoaded", async () => {
       renderCategoryFilters();
@@ -757,6 +781,7 @@
         toggleLocalPos(true);
         return;
       }
+      lastFocusedElement = document.activeElement;
       document.getElementById("localPosAuthError").classList.add("hidden");
       document.getElementById("localPosPasswordInput").value = "";
       document.getElementById("localPosAuthModal").classList.remove("hidden");
@@ -765,6 +790,9 @@
 
     function closeLocalPosAuthModal() {
       document.getElementById("localPosAuthModal").classList.add("hidden");
+      if (lastFocusedElement && typeof lastFocusedElement.focus === "function") {
+        lastFocusedElement.focus();
+      }
     }
 
     function submitLocalPosPassword(event) {
@@ -791,8 +819,10 @@
         requestLocalPosAccess();
         return;
       }
+      if (open) lastFocusedElement = document.activeElement;
       document.getElementById("localPosDrawer").classList.toggle("hidden", !open);
       if (open) renderLocalPos();
+      else if (lastFocusedElement && typeof lastFocusedElement.focus === "function") lastFocusedElement.focus();
     }
 
     function getEmoji(name = "") {
@@ -1167,8 +1197,10 @@
     }
 
     function toggleCart(open) {
+      if (open) lastFocusedElement = document.activeElement;
       document.getElementById("cartDrawer").classList.toggle("hidden", !open);
       if (open) updateCartUI();
+      else if (lastFocusedElement && typeof lastFocusedElement.focus === "function") lastFocusedElement.focus();
     }
 
     async function sendWhatsAppOrder() {
